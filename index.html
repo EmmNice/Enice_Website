@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  `class="site"` puts the public site's dark theme on the document element itself rather than on a
+  wrapper inside #root. That is what makes the near-black canvas cover the viewport before React
+  boots, behind a rubber-band overscroll, and in the prerendered HTML crawlers receive — a wrapper
+  would have flashed white on every first paint. `__root.tsx` removes the class under /admin, which
+  is a light-theme tool.
+-->
+<html lang="en" class="site">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      Only the weights the design system actually uses (300 for the wordmark, 400/500 for body and
+      labels, 600 for headings and buttons, 700 for the mark). 800 was requested and never used,
+      and every unused weight is a font file the browser may fetch on a slow connection.
+    -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+    />
+    <!--
+      Three icons, narrowest-support first, because browsers take the last one they understand:
+      `.ico` for legacy and for crawlers that probe /favicon.ico regardless of markup, then the PNG,
+      then the SVG that current browsers prefer and that stays sharp on any display.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="256x256" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="ENICE Group updates"
+      href="https://enicehq.com/feed.xml"
+    />
+    <!-- The canvas, so the browser chrome matches the page instead of framing it in the wrong colour. -->
+    <meta name="theme-color" content="#05070d" />
+    <meta name="color-scheme" content="dark" />
+
+    <!--
+      Only site-wide constants belong here. Page-specific title, description, canonical,
+      og:title/og:description/og:url and JSON-LD are declared per route in `head()` and
+      injected by <HeadContent /> in __root.tsx.
+
+      Duplicating them here actively hurt SEO: the generic copy appeared first in the
+      document, so crawlers used it on every page and the per-route values were ignored.
+
+      The title below is the pre-hydration fallback; HeadContent replaces it per route.
+    -->
+    <title>ENICE Group | Payments and Digital Asset Infrastructure</title>
+
+    <!-- Constant across every page, so safe to declare statically. -->
+    <meta property="og:site_name" content="ENICE Group" />
+    <meta property="og:image" content="https://enicehq.com/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@ENICEHQ" />
+    <meta name="twitter:image" content="https://enicehq.com/og.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

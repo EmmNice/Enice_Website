@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# Serverless endpoints, not pages.
+Disallow: /api/
+
+Sitemap: https://enicehq.com/sitemap.xml
