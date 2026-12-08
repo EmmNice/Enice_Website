@@ -490,3 +490,47 @@ export async function applyPulsePayWordmark(): Promise<void> {
     ON CONFLICT (key) DO NOTHING
   `;
 }
+
+/**
+ * The homepage still described PulsePay in the language of the old product: programmable wallets,
+ * embedded KYC, programmable spend controls. The cards and the roadmap now say what the platform
+ * actually does, matching the seeded copy.
+ */
+const PLAIN_COPY_MARKER = "copy_fixes_plain_pulsepay_copy_v1";
+
+const PLAIN_COPY_PAIRS: [string, string][] = [
+  [
+    "A virtual payment platform for modern commerce: instant Naira and USD card issuance, programmable wallets, embedded KYC, and fast peer-to-peer transfers built for businesses and individuals.",
+    "A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.",
+  ],
+  [
+    "Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.",
+    "Naira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa.",
+  ],
+  [
+    "Multi-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform.",
+    "Multi-currency account rails, spending limits set by the business, and treasury operations for the payment platform.",
+  ],
+];
+
+export async function applyPlainPulsePayCopy(): Promise<void> {
+  const sql = db();
+
+  const existing = await sql<{ key: string }[]>`
+    SELECT key FROM site_settings WHERE key = ${PLAIN_COPY_MARKER}
+  `;
+  if (existing.length > 0) return;
+
+  for (const [from, to] of PLAIN_COPY_PAIRS) {
+    await sql`
+      UPDATE site_sections
+         SET fields = replace(fields::text, ${from}, ${to})::jsonb
+       WHERE fields::text LIKE ${"%" + from + "%"}
+    `;
+  }
+
+  await sql`
+    INSERT INTO site_settings (key, value) VALUES (${PLAIN_COPY_MARKER}, ${json({ applied: true })})
+    ON CONFLICT (key) DO NOTHING
+  `;
+}
