@@ -460,3 +460,33 @@ export async function applyHomeCopy(): Promise<void> {
     ON CONFLICT (key) DO NOTHING
   `;
 }
+
+/**
+ * The PulsePay wordmark.
+ *
+ * The heading carries an emphasis run around "Pay" so the second half takes the product accent.
+ * That marker belongs with the text, not with the component, so it lives in the section value and
+ * the page simply renders what it is given.
+ */
+const WORDMARK_MARKER = "copy_fixes_pulsepay_wordmark_v1";
+
+export async function applyPulsePayWordmark(): Promise<void> {
+  const sql = db();
+
+  const existing = await sql<{ key: string }[]>`
+    SELECT key FROM site_settings WHERE key = ${WORDMARK_MARKER}
+  `;
+  if (existing.length > 0) return;
+
+  await sql`
+    UPDATE site_sections
+       SET fields = jsonb_set(fields, '{heading}', '"Pulse[[Pay]]"'::jsonb)
+     WHERE key = 'portfolio.pulsepay'
+       AND fields->>'heading' = 'PulsePay'
+  `;
+
+  await sql`
+    INSERT INTO site_settings (key, value) VALUES (${WORDMARK_MARKER}, ${json({ applied: true })})
+    ON CONFLICT (key) DO NOTHING
+  `;
+}

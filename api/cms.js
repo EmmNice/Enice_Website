@@ -16159,6 +16159,24 @@ async function applyHomeCopy() {
     ON CONFLICT (key) DO NOTHING
   `;
 }
+var WORDMARK_MARKER = "copy_fixes_pulsepay_wordmark_v1";
+async function applyPulsePayWordmark() {
+  const sql = db();
+  const existing = await sql`
+    SELECT key FROM site_settings WHERE key = ${WORDMARK_MARKER}
+  `;
+  if (existing.length > 0) return;
+  await sql`
+    UPDATE site_sections
+       SET fields = jsonb_set(fields, '{heading}', '"Pulse[[Pay]]"'::jsonb)
+     WHERE key = 'portfolio.pulsepay'
+       AND fields->>'heading' = 'PulsePay'
+  `;
+  await sql`
+    INSERT INTO site_settings (key, value) VALUES (${WORDMARK_MARKER}, ${json({ applied: true })})
+    ON CONFLICT (key) DO NOTHING
+  `;
+}
 
 // api-src/lib/repo/admins.ts
 function mapAdmin(row) {
@@ -17171,6 +17189,7 @@ router.add("GET /dashboard", async () => {
   await seedWebsiteDefaults();
   await applyCopyFixes();
   await applyPulsePayCopy();
+  await applyPulsePayWordmark();
   await applyPrideTradeCopy();
   await applyPortfolioCopy();
   await applyHomeCopy();
