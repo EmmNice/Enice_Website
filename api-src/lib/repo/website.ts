@@ -914,7 +914,7 @@ const DEFAULT_SECTIONS: {
           kicker: "DIGITAL PAYMENTS",
           title: "PulsePay",
           description:
-            "A virtual payment platform for modern commerce: instant Naira and USD card issuance, programmable wallets, embedded KYC, and fast peer-to-peer transfers built for businesses and individuals.",
+            "A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.",
           bullets: "Cards: Naira & USD\nMarket: Nigeria",
           url: "/portfolio/pulsepay",
         },
@@ -1082,7 +1082,7 @@ const DEFAULT_SECTIONS: {
         {
           title: "Extended Pilot with Regional Treasury Partners",
           description:
-            "when: Q3 2026\nstatus: completed\nproduct: PulsePay\ntags: Fintech, Wallets, KYC\n\nProgrammable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.",
+            "when: Q3 2026\nstatus: completed\nproduct: PulsePay\ntags: Fintech, Wallets, KYC\n\nNaira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa.",
         },
         {
           title: "PrideTrade Waitlist and Platform Preview",
@@ -1097,7 +1097,7 @@ const DEFAULT_SECTIONS: {
         {
           title: "Multi-Currency Expansion",
           description:
-            "when: H1 2027\nstatus: planned\nproduct: PulsePay\ntags: Fintech, Multi-Currency, Treasury\n\nMulti-currency wallet rails, programmable spend controls, and embedded treasury operations opening to all businesses.",
+            "when: H1 2027\nstatus: planned\nproduct: PulsePay\ntags: Fintech, Multi-Currency, Treasury\n\nMulti-currency account rails, spending limits set by the business, and treasury operations opening to all businesses.",
         },
         {
           title: "PrideTrade Public Launch",

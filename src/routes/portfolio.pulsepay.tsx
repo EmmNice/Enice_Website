@@ -184,10 +184,7 @@ const STAGE = PRODUCTS.find((p) => p.to === "/portfolio/pulsepay")?.stage ?? "bu
 
 function PulsePayPage() {
   // Page header, editable through the `portfolio.pulsepay` section.
-  //const header = useSectionFields("portfolio.pulsepay");
   const header = useSectionFields("portfolio.pulsepay");
-  const rawHeading = fieldText(header, "heading", "Pulse[[Pay]]");
-  const headingText = rawHeading === "PulsePay" ? "Pulse[[Pay]]" : rawHeading;
   const factsSection = useSectionFields("portfolio.pulsepay.stats");
   const featuresSection = useSectionFields("portfolio.pulsepay.features");
   const complianceSection = useSectionFields("portfolio.pulsepay.compliance");
@@ -221,7 +218,6 @@ function PulsePayPage() {
   return (
     <SiteShell className="product-theme-pulsepay">
       {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
-      {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
       <Section spacing="loose" grid glow="spread" aria-labelledby="pulsepay-heading">
         <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
           {/* ── Copy ── */}
@@ -230,7 +226,7 @@ function PulsePayPage() {
               id="pulsepay-heading"
               level={1}
               eyebrow={fieldText(header, "eyebrow", "Digital Banking & Financial Platform")}
-              heading={headingText}
+              heading={fieldText(header, "heading", "Pulse[[Pay]]")}
               className="pulsepay-wordmark"
               leadClassName="max-w-3xl"
               lead={fieldText(
