@@ -32,13 +32,17 @@ function RoadmapPage() {
         ambient blue light carry the break instead.
       */}
       <Section spacing="tight" glow="center" aria-labelledby="roadmap-heading">
-        <SectionIntro
-          level={1}
-          id="roadmap-heading"
-          eyebrow="Execution · Product Timeline"
-          heading="Roadmap"
-          lead="Milestones completed, products in progress, and what we're building next. We publish this openly so partners can plan ahead."
-        />
+        <div className="road-map">
+            <SectionIntro
+            level={1}
+            id="roadmap-heading"
+            eyebrow="Execution · Product Timeline"
+            heading="Roadmap"
+            className="max-w-5xl"
+            leadClassName="max-w-4xl"
+            lead="Milestones completed, products in progress, and what we're building next. We publish this openly so partners can plan ahead."
+          />
+        </div>
       </Section>
 
       <Roadmap />

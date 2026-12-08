@@ -148,6 +148,8 @@ function NewsPage() {
           id="news-heading"
           eyebrow="Company News"
           heading="News and Changelog"
+          className="max-w-5xl"
+          leadClassName="max-w-4xl"
           lead="Announcements, new services, partnerships, milestones, and platform updates from ENICE Group."
         />
       </Section>

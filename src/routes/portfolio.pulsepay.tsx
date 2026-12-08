@@ -16,6 +16,9 @@ import {
   Receipt,
   Send,
   Sparkles,
+  Vault,
+  PieChart,
+  Shield,
 } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { PulsePaySurface, SurfaceNote } from "@/components/site/ProductSurfaces";
@@ -56,12 +59,13 @@ export const Route = createFileRoute("/portfolio/pulsepay")({
         },
         author: ORGANIZATION_REF,
         featureList: [
-          "Instant Naira bank accounts",
-          "Fast transfers and peer-to-peer payments",
-          "Naira and USD virtual cards",
+          "Instant Transfer and Payments",
           "Bills, airtime and utilities",
-          "Built-in KYC and fraud protection",
-          "Fin, the built-in AI financial assistant",
+          "Virtual Dollar Cards",
+          "Money Manager",
+          "Smart Vault",
+          "Financial AI Assistant",
+          "Financial Security and Protection",
         ],
       },
     ]),
@@ -107,6 +111,8 @@ const CARD_ICONS: Record<string, LucideIcon> = {
   Users,
   Wifi,
   Zap,
+  Vault,
+  PieChart,
 };
 
 function cardIcon(name: string): LucideIcon {
@@ -115,19 +121,9 @@ function cardIcon(name: string): LucideIcon {
 
 const FEATURES = [
   {
-    icon: Landmark,
-    title: "Instant Naira Bank Accounts",
-    desc: "Get a dedicated Nigerian bank account in minutes to receive salaries, collect payments, and hold funds securely.",
-  },
-  {
     icon: Send,
-    title: "Fast Transfers & P2P Payments",
-    desc: "Send money instantly to any Nigerian bank account or transfer between PulsePay wallets with zero friction.",
-  },
-  {
-    icon: CreditCard,
-    title: "Naira & USD Virtual Cards",
-    desc: "Issue Naira and USD virtual cards in seconds for seamless local checkouts, international subscriptions, and global online spend.",
+    title: "Instant Transfer and Payments",
+    desc: "Send and receive money instantly across Nigerian bank accounts or between PulsePay wallets with zero friction.",
   },
   {
     icon: Receipt,
@@ -135,14 +131,30 @@ const FEATURES = [
     desc: "Pay electricity, cable TV, internet, airtime, and data bills in seconds with instant receipts and automated recurring schedules.",
   },
   {
-    icon: ShieldCheck,
-    title: "Built-in KYC & Fraud Protection",
-    desc: "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer.",
+    icon: CreditCard,
+    title: "Virtual Dollar Cards",
+    desc: "Issue virtual USD cards in seconds for seamless international subscriptions, global checkouts, and secure online payments.",
+  },
+  {
+    icon: PieChart,
+    title: "Money Manager",
+    desc: "Track spending, categorize expenses, and monitor your cashflow in real time to stay in complete control of your personal finances.",
+  },
+
+  {
+    icon: Vault,
+    title: "Smart Vault",
+    desc: "Automate your savings and lock away funds toward specific financial goals while managing your money effortlessly.",
   },
   {
     icon: Sparkles,
-    title: "Fin AI Financial Assistant",
-    desc: "Track spending, get smart cashflow insights, and execute transfers or bill payments using natural voice and text commands.",
+    title: "Financial AI Assistant",
+    desc: "Get personalized financial insights and execute transfers, savings, or bill payments using natural voice and text commands.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Financial Security and Protection",
+    desc: "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer.",
   },
 ];
 
@@ -206,29 +218,29 @@ function PulsePayPage() {
   return (
     <SiteShell className="product-theme-pulsepay">
       {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
+            {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
       <Section spacing="loose" grid glow="spread" aria-labelledby="pulsepay-heading">
-        <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
           {/* ── Copy ── */}
-          <div>
+          <div className="min-w-0">
             <SectionIntro
               id="pulsepay-heading"
               level={1}
               eyebrow={fieldText(header, "eyebrow", "Digital Banking & Financial Platform")}
-              heading={fieldText(header, "heading", "PulsePay")}
+              heading={(() => {
+                const value = fieldText(header, "heading", "PulsePay");
+                return value.endsWith("Pay") ? `${value.slice(0, -3)}[[Pay]]` : value;
+              })()}
+              className="pulsepay-wordmark"
+              leadClassName="max-w-3xl"
               lead={fieldText(
                 header,
                 "subheading",
-                "A complete digital banking platform for everyday money—open instant Naira accounts, send fast transfers, pay bills, spend globally with Naira and USD virtual cards, and manage your money with Fin, your built-in AI financial assistant.",
+                "A modern financial technology platform that makes everyday payments, money management and financial control easier.",
               )}
             />
 
-            {/* Lifecycle + market.
-
-                The first pill read "Operational" with a pinging green dot. Nothing on this page
-                measures whether PulsePay is up, and /status is the only surface that does — so the
-                pill now states the product's lifecycle stage, read from the product registry,
-                which is a fact with a source. */}
-            <div className="mt-8 flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-wrap gap-2 sm:mt-8">
               <Tag tone={STAGE === "available" ? "positive" : "accent"}>{STAGE_LABEL[STAGE]}</Tag>
               <Tag>
                 <Globe aria-hidden className="h-3 w-3 shrink-0" />
@@ -236,7 +248,7 @@ function PulsePayPage() {
               </Tag>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="btn-stack mt-6 flex flex-wrap gap-3 sm:mt-8">
               <Cta to="/waitlist" icon="arrow">
                 Join the waitlist
               </Cta>
@@ -246,17 +258,14 @@ function PulsePayPage() {
             </div>
           </div>
 
-          {/* ── Product surface ──
-              The real app, drawn in HTML: balance, the actions it offers, and the fee on each
-              transaction. It replaced a decorative render of a payment card, which told a reader
-              nothing about whether the product works. `aria-hidden` because the figures are
-              examples, not data. */}
-          <div aria-hidden>
+          {/* ── Product surface ── */}
+          <div aria-hidden className="min-w-0 w-full max-w-full overflow-x-auto">
             <PulsePaySurface />
             <SurfaceNote />
           </div>
         </div>
       </Section>
+
 
       {/* ═══ FACTS STRIP ════════════════════════════════════════════════════ */}
       {/* A wrapping row rather than a fixed four-column grid: the grid was sized for four figures
@@ -302,28 +311,30 @@ function PulsePayPage() {
 
       {/* ═══ COMPLIANCE ═════════════════════════════════════════════════════ */}
       <Section container="narrow" tone="recessed" divider aria-labelledby="compliance-heading">
-        <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-          <IconTile icon={ShieldCheck} className="h-14 w-14" />
-          <div>
-            <Eyebrow muted>
-              {fieldText(complianceSection, "eyebrow", "Compliance & Regulation")}
-            </Eyebrow>
-            <h2 id="compliance-heading" className="type-h3 mt-2 text-foreground">
-              {fieldText(
-                complianceSection,
-                "heading",
-                "Built for regulated markets from the ground up.",
-              )}
-            </h2>
-            <p data-allow-select className="type-body mt-2 max-w-2xl">
-              {fieldText(
-                complianceSection,
-                "subheading",
-                "PulsePay operates within Nigeria's regulatory framework, with row-level security, KYC screening on every account, and audit logging of privileged actions.",
-              )}
-            </p>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:items-center lg:gap-12">
+          <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+            <IconTile icon={ShieldCheck} className="h-14 w-14 shrink-0" />
+            <div className="min-w-0">
+              <Eyebrow muted>
+                {fieldText(complianceSection, "eyebrow", "Compliance & Regulation")}
+              </Eyebrow>
+              <h2 id="compliance-heading" className="type-h3 mt-2 text-foreground">
+                {fieldText(
+                  complianceSection,
+                  "heading",
+                  "Built for regulated markets from the ground up.",
+                )}
+              </h2>
+              <p data-allow-select className="type-body mt-2 max-w-2xl">
+                {fieldText(
+                  complianceSection,
+                  "subheading",
+                  "PulsePay operates within Nigeria's regulatory framework, with row-level security, KYC screening on every account, and audit logging of privileged actions.",
+                )}
+              </p>
+            </div>
           </div>
-          <ul className="flex shrink-0 flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-2 lg:grid lg:grid-cols-2">
             {complianceMechanisms.map((b) => (
               <li key={b}>
                 <Tag>
@@ -338,13 +349,14 @@ function PulsePayPage() {
 
       {/* ═══ CTA ════════════════════════════════════════════════════════════ */}
       <Section container="prose" divider glow="center" aria-labelledby="cta-heading">
-        <SectionIntro
+        {/*Remove Ready to integrate
+         <SectionIntro
           id="cta-heading"
           align="center"
           eyebrow="Get Started"
           heading="Ready to integrate PulsePay?"
           lead="Contact our enterprise team to discuss integration options, pricing, and access to the PulsePay platform."
-        />
+        /> */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Cta to="/waitlist" size="lg" icon="arrow">
             Join the waitlist

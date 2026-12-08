@@ -16,7 +16,7 @@ import { CORPORATE_EMAIL } from "@/lib/seo";
  *
  * Deliberately self-contained: it must render correctly even if the failure is in the design
  * system or the CMS bootstrap, so it relies only on the brand tokens and no site components. It
- * also cannot assume `.site` is on the document element, a route error under /admin would reach
+ * also cannot assume `.site` is on the document element, a route error under the Website Manager would reach
  * here with the light theme active, so the canvas and bone are set explicitly.
  *
  * That is why the palette below is literal rather than `var(--…)`: this screen has to survive the
@@ -155,14 +155,27 @@ function RootComponent() {
   const isAdmin = pathname.startsWith("/office-dc5zk6");
 
   /*
-   * `.site` is the public site's dark theme, declared on <html> in index.html so it is active
-   * before the first paint. The Website Manager is a light-theme tool sharing the same token
-   * names, so the class is removed while an /admin route is mounted and restored on the way out.
-   * Doing it here, rather than in the admin layout, keeps one owner for the class and handles
-   * navigation in both directions.
+   * `.site` scopes the public-site token palette to the document. The theme-init.js bootstrap
+   * restores the visitor's saved light/dark choice before first paint. The Website Manager keeps
+   * its own light appearance and does not inherit the public-site theme preference.
    */
   useEffect(() => {
-    document.documentElement.classList.toggle("site", !isAdmin);
+    const root = document.documentElement;
+    root.classList.toggle("site", !isAdmin);
+    if (isAdmin) {
+      root.classList.remove("theme-light");
+      root.style.colorScheme = "light";
+      return;
+    }
+    let theme = "light";
+    try {
+      const saved = window.localStorage.getItem("enice-site-theme");
+      if (saved === "dark" || saved === "light") theme = saved;
+    } catch {
+      // Storage can be unavailable in hardened browser contexts; default to light.
+    }
+    root.classList.toggle("theme-light", theme === "light");
+    root.style.colorScheme = theme;
   }, [isAdmin]);
 
   return (

@@ -152,7 +152,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   "/portfolio/pulsepay": {
     title: "PulsePay | Virtual Payment Platform by ENICE Group",
     description:
-      "PulsePay by ENICE Group: virtual Naira and USD card issuance, built-in KYC, programmable wallets, peer-to-peer transfers, and fraud monitoring for modern commerce.",
+      "PulsePay offers digital payments, money transfers, virtual cards, bill payments and money management services.",
   },
   "/portfolio/pride": {
     title: "PrideTrade | Digital Asset Platform by ENICE Group",

@@ -102,6 +102,8 @@ function AnnouncementsPage() {
           id="announcements-heading"
           eyebrow="ENICE Group"
           heading="Announcements"
+          className="max-w-5xl"
+          leadClassName="max-w-4xl"
           lead="Company announcements, product launches, new services, partnerships and events."
         />
       </Section>

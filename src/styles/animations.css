@@ -1,0 +1,398 @@
+/* ENICE motion language
+   Motion is purposeful, low-amplitude and shared across the public experience.
+   Keep this file independent from the core design tokens and page styles. */
+
+:root {
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-duration: 760ms;
+}
+
+.site .motion-page-enter {
+  animation: motion-page-enter 760ms var(--motion-ease-out) both;
+}
+
+@keyframes motion-page-enter {
+  from {
+    opacity: 0.82;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motion-text-reveal {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.motion-text-reveal--line {
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(0.18em);
+  opacity: 0.35;
+  transition:
+    clip-path 900ms var(--motion-ease-out),
+    transform 900ms var(--motion-ease-out),
+    opacity 700ms ease;
+  transition-delay: var(--text-reveal-delay, 0ms);
+}
+
+.motion-text-reveal--line.is-ready {
+  clip-path: inset(0 0 -0.12em 0);
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.motion-text-reveal--words > * {
+  animation: motion-word-rise 850ms var(--motion-ease-out) both;
+  animation-delay: var(--text-reveal-delay, 0ms);
+}
+
+@keyframes motion-word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.42em);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Natural interactive response for cards, tiles and visual panels. */
+.site :is(.panel, .panel-quiet, [data-motion-card], .product-card, .feature-card) {
+  transform: translateZ(0);
+  transition:
+    transform 620ms var(--motion-ease-out),
+    box-shadow 620ms var(--motion-ease-out),
+    border-color 420ms ease,
+    background-color 420ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site :is(.panel, .panel-quiet, [data-motion-card], .product-card, .feature-card):hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 48px rgb(0 0 0 / 0.16);
+  }
+
+  .site a:not([data-cta]),
+  .site button:not([data-no-motion]) {
+    transition:
+      color 220ms ease,
+      background-color 260ms ease,
+      border-color 260ms ease,
+      transform 260ms var(--motion-ease-out);
+  }
+}
+
+.motion-tilt-card {
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 560ms var(--motion-ease-out),
+    box-shadow 380ms var(--motion-ease-out);
+  will-change: transform;
+}
+
+.motion-tilt-card > * {
+  transform: translateZ(0);
+}
+
+.site :is(button, a, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site :is(button, a, [role="button"]):active {
+  transform: scale(0.985);
+}
+
+/* Existing Reveal components inherit a consistent motion curve. */
+.site [style*="transition: opacity"] {
+  transition-timing-function: var(--motion-ease-out) !important;
+}
+
+@media (max-width: 640px) {
+  .site .motion-page-enter {
+    animation-duration: 420ms;
+  }
+  .motion-tilt-card {
+    transform: none !important;
+    transition: none;
+  }
+  .site :is(.panel, .panel-quiet, [data-motion-card], .product-card, .feature-card):hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .site .motion-page-enter {
+    animation: none;
+  }
+  .motion-text-reveal--line {
+    clip-path: none;
+    transform: none;
+    opacity: 1;
+  }
+  .motion-tilt-card {
+    transform: none !important;
+  }
+}
+
+/* Route transitions are opacity-only. The route wrapper contains the fixed site header,
+   so applying transform here would create a containing block and make the header scroll
+   with the page instead of remaining fixed to the viewport. */
+.motion-route-enter {
+  animation: motion-route-enter 720ms var(--motion-ease-out) both;
+}
+@keyframes motion-route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Progressive word reveal for headings explicitly marked with data-text-reveal. */
+.site [data-text-reveal] {
+  text-wrap: balance;
+}
+.site [data-text-reveal] .motion-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 0.48em, 0);
+  filter: blur(4px);
+  animation: motion-word-enter 900ms var(--motion-ease-out) forwards;
+  animation-delay: calc(var(--word-index, 0) * 75ms + 120ms);
+}
+@keyframes motion-word-enter {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+/* Page-wide editorial hierarchy: gentle section heading and image entrances. */
+.site .motion-section-heading {
+  animation: motion-heading-enter 900ms var(--motion-ease-out) both;
+}
+@keyframes motion-heading-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .motion-route-enter {
+    animation-duration: 620ms;
+  }
+  .site [data-text-reveal] .motion-word {
+    animation-duration: 760ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-route-enter,
+  .site .motion-section-heading {
+    animation: none !important;
+  }
+  .site [data-text-reveal] .motion-word {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* Editorial text treatment is shared across route headings, not just the homepage. */
+.site .motion-route-enter h1,
+.site .motion-route-enter h2 {
+  animation: motion-heading-enter 880ms var(--motion-ease-out) both;
+}
+.site .motion-route-enter h1 {
+  animation-delay: 90ms;
+}
+.site .motion-route-enter h2 {
+  animation-delay: 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site .motion-route-enter h1,
+  .site .motion-route-enter h2 {
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   ENICE public-page motion system
+   -------------------------------------------------------------------------- */
+
+/* Character-by-character hero introduction. The accessible name stays complete. */
+.site .motion-character-reveal {
+  white-space: normal;
+}
+.site .motion-character {
+  display: inline;
+  opacity: 0;
+  animation: motion-character-in 34ms linear forwards;
+  animation-delay: calc(var(--character-index, 0) * 19ms + 100ms);
+}
+@keyframes motion-character-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* Every page gets a restrained, scroll-led entrance hierarchy. */
+.site .motion-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  filter: blur(3px);
+  transition:
+    opacity 850ms var(--motion-ease-out),
+    transform 850ms var(--motion-ease-out),
+    filter 850ms var(--motion-ease-out);
+}
+.site .motion-scroll-reveal.is-motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0);
+}
+.site .motion-stagger-item {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 720ms var(--motion-ease-out),
+    transform 720ms var(--motion-ease-out),
+    box-shadow 420ms var(--motion-ease-out);
+  transition-delay: calc(var(--stagger-index, 0) * 85ms);
+}
+.site .motion-stagger-item.is-motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Subtle perspective response for cards; no pointer tracking or mobile dependency. */
+@media (hover: hover) and (pointer: fine) {
+  .site .motion-stagger-item.is-motion-visible:hover,
+  .site [data-motion-card]:hover,
+  .site .product-card:hover,
+  .site .feature-card:hover {
+    transform: translate3d(0, -5px, 0) perspective(900px) rotateX(1deg) rotateY(-1deg);
+    box-shadow: 0 22px 54px rgb(0 0 0 / 0.18);
+  }
+}
+
+/* Ambient brand light lives behind content and never captures input. */
+.site #root {
+  position: relative;
+  isolation: isolate;
+}
+.site #root::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: -18%;
+  pointer-events: none;
+  opacity: 0.24;
+  background:
+    radial-gradient(38rem 28rem at 12% 18%, rgb(0 72 237 / 0.12), transparent 72%),
+    radial-gradient(34rem 30rem at 88% 72%, rgb(83 120 255 / 0.09), transparent 74%);
+  background-size: 130% 130%;
+  animation: motion-ambient-drift 24s ease-in-out infinite alternate;
+}
+.site #root > * {
+  position: relative;
+  z-index: 1;
+}
+@keyframes motion-ambient-drift {
+  from {
+    transform: translate3d(-1.2%, -0.7%, 0) scale(1);
+    background-position: 0% 0%;
+  }
+  to {
+    transform: translate3d(1.2%, 0.8%, 0) scale(1.035);
+    background-position: 100% 100%;
+  }
+}
+
+/* Form, navigation and button feedback. */
+.site :is(button, a, input, textarea, select) {
+  transition:
+    color 240ms ease,
+    background-color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease,
+    transform 280ms var(--motion-ease-out);
+}
+.site :is(input, textarea, select):focus-visible {
+  box-shadow: 0 0 0 3px rgb(0 72 237 / 0.16);
+}
+.site button:active,
+.site a[role="button"]:active {
+  transform: scale(0.985);
+}
+
+/* Keep long introductions readable on narrow screens. */
+@media (max-width: 640px) {
+  .site .motion-character {
+    animation-duration: 24ms;
+    animation-delay: calc(var(--character-index, 0) * 13ms + 70ms);
+  }
+  .site .motion-scroll-reveal {
+    transform: translate3d(0, 14px, 0);
+    filter: none;
+    transition-duration: 620ms;
+  }
+  .site .motion-stagger-item {
+    transform: translate3d(0, 12px, 0);
+    transition-duration: 560ms;
+    transition-delay: calc(var(--stagger-index, 0) * 55ms);
+  }
+  .site #root::before {
+    opacity: 0.16;
+    animation-duration: 32s;
+  }
+}
+
+/* Accessibility and low-power preference: never leave content hidden. */
+@media (prefers-reduced-motion: reduce) {
+  .site .motion-character,
+  .site .motion-scroll-reveal,
+  .site .motion-stagger-item,
+  .site .motion-route-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  html.site::before {
+    animation: none !important;
+  }
+}

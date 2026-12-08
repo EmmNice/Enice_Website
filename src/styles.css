@@ -198,6 +198,14 @@
  * pointing it at the mark blue would fail contrast on every one of them. The solid mark blue
  * gets its moment in `.btn-primary`, where the type on top is white.
  */
+.site.theme-light .logo-mark-dark {
+  display: none;
+}
+
+.site:not(.theme-light) .logo-mark-light {
+  display: none;
+}
+
 .site {
   color-scheme: dark;
 
@@ -592,6 +600,24 @@
     background-color: var(--surface-1);
   }
 
+  .site-nav-glass {
+    border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--background) 78%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    box-shadow:
+      0 18px 42px -24px rgb(0 0 0 / 0.55),
+      inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
+  }
+
+  /* PulsePay wordmark */
+/* PulsePay wordmark: colour only the Pay portion */
+.product-theme-pulsepay .pulsepay-wordmark h1 .text-electric {
+  color: #CC444B !important;
+  -webkit-text-fill-color: #CC444B !important;
+}
+
   .panel-raised {
     position: relative;
     border-radius: var(--radius-xl);
@@ -684,6 +710,7 @@
     border-color: color-mix(in srgb, var(--electric) 26%, var(--border));
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--electric) 18%, transparent);
   }
+
 
   /* Hairline-divided grid: children sit on the border colour and paint their own
      background, which is how the 1px rules between cards stay exactly 1px. */
@@ -1081,6 +1108,49 @@
     background-color: rgb(255 255 255 / 0.1);
     border-color: #ffffff;
   }
+
+    /* Inside @layer components */
+  .pulsepay-wordmark .eyebrow {
+    display: inline-block;
+    gap: 0;
+    text-align: center;
+    letter-spacing: 0.5em !important;
+    word-spacing: normal !important;  
+    line-height: 1.35;
+  }
+
+   .compliance-kicker .eyebrow {
+    display: inline-block;
+    gap: 0;
+    text-align: center;
+    letter-spacing: 0.5em !important;
+    word-spacing: normal !important;  
+    line-height: 1.35;
+    font-size: 0.625rem;
+  }
+
+   .road-map .eyebrow {
+    display: inline-block;
+    gap: 0;
+    text-align: center;
+    letter-spacing: 0.5em !important;
+    word-spacing: normal !important;  
+    line-height: 1.35;
+    font-size: 0.625rem;
+  }
+
+
+  /* Inside @layer components */
+/* .pulsepay-wordmark .eyebrow {
+  display: inline-block;
+  gap: 0;
+  text-align: left;
+  letter-spacing: 0.08em;
+  word-spacing: normal;
+  line-height: 1.4;
+} */
+
+
 }
 
 /* ── Touch and small-screen refinements ─────────────────────────────────────
@@ -1155,10 +1225,18 @@
     letter-spacing: -0.02em;
   }
 
+  .type-lead {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
   /* Wide display tracking is a desktop luxury; at phone sizes it just costs characters per line
      and pushes labels onto a second row. */
-  .eyebrow {
-    letter-spacing: 0.14em;
+.eyebrow {
+    font-size: 0.625rem;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    max-width: 100%;
   }
 
   /* The technical grid is drawn at 72px cells, which at 390px wide is five
@@ -1295,3 +1373,5 @@
     scroll-behavior: auto !important;
   }
 }
+
+

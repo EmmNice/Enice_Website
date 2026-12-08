@@ -34,8 +34,8 @@ migrations — nothing was dropped, so restoring a screen is additive rather tha
 
 ## Getting in
 
-The admin panel is at **`/admin`**. It is deliberately invisible from the public site: nothing links
-to it, it is marked `noindex, nofollow`, and `robots.txt` disallows it. Optionally it can be served
+The admin panel is at **`/office-dc5zk6`**. It is deliberately invisible from the public site: nothing links
+to it, it is marked `noindex, nofollow`, and `robots.txt` disallows `/office-dc5zk6`. Optionally it can be served
 from `admin.enicehq.com` by pointing that subdomain at the same Vercel project.
 
 There is **no public registration** and **no self-service password reset by email**. This removes the

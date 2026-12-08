@@ -63,13 +63,12 @@ own and reads as a faint temperature clash next to the blue. Both are near-black
 raster icons are still a visual match and do not urgently need regenerating** — but the next person
 to run the harness will produce files with the new ground, and that is the intended state.
 
-That hazard applies anywhere the mark meets a pale background. The site is dark throughout, so it does
-not arise today. If a light surface ever needs the mark, **ask for artwork rather than recolouring
-this** — the N is white, and white on pale is nothing.
+The public site now supports both light and dark modes. Check logo contrast against the active
+surface: the white mark must not be placed directly on a pale background. Use a suitable approved
+light-surface logo asset rather than recolouring the artwork in CSS.
 
-`Logo` uses the CMS fields under Website → Design when they are set, preferring
-`logoDarkUrl ?? logoUrl` because the public site is dark throughout. It falls back to the committed
-asset when neither is set, which is always the case in production, where there is no database.
+`Logo` uses the CMS fields under Website → Design when they are set, preferring the configured
+logo variants where available. It falls back to the committed asset when neither is set.
 
 ## Regenerating the raster icons
 

@@ -171,6 +171,7 @@ export function SectionIntro({
   align = "start",
   id,
   className,
+  leadClassName,
   children,
 }: {
   eyebrow?: string;
@@ -180,6 +181,7 @@ export function SectionIntro({
   align?: "start" | "center";
   id?: string;
   className?: string;
+  leadClassName?: string;
   children?: ReactNode;
 }) {
   const Heading = `h${level}` as ElementType;
@@ -206,7 +208,7 @@ export function SectionIntro({
         <StyledText text={heading} accentClassName="text-electric" />
       </Heading>
       {lead && (
-        <p className={cn("type-lead mt-5 max-w-2xl", centered && "mx-auto")}>
+        <p className={cn("type-lead mt-5 max-w-2xl", centered && "mx-auto", leadClassName)}>
           <StyledText text={lead} accentClassName="text-electric" />
         </p>
       )}
@@ -461,7 +463,10 @@ export function Metric({
 }) {
   return (
     <div className={cn(align === "center" && "text-center", className)}>
-      <div className="tnum text-[1.0625rem] font-semibold tracking-tight text-foreground">
+      <div
+        data-count-up
+        className="tnum text-[1.0625rem] font-semibold tracking-tight text-foreground"
+      >
         {value}
       </div>
       <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-bone-faint">

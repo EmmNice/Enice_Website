@@ -49,8 +49,8 @@ const MILESTONES: Milestone[] = [
     status: "completed",
     product: "PulsePay",
     title: "Extended Pilot with Regional Treasury Partners",
-    body: "Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.",
-    tags: ["Fintech", "Wallets", "KYC"],
+    body: "PulsePay's digital payment and money transfer services, including virtual cards and bill payments, extended to regional treasury partners.",
+    tags: ["Payments", "Transfers", "Virtual Cards"],
   },
   {
     when: "Q4 2026",
@@ -76,7 +76,7 @@ const MILESTONES: Milestone[] = [
     status: "planned",
     product: "PulsePay",
     title: "PulsePay General Availability",
-    body: "Multi-currency wallet rails, programmable spend controls, and embedded treasury operations opening to all businesses.",
+    body: "Expanded access to PulsePay's digital payments, money transfers, virtual cards, bill payments and money management services.",
     tags: ["Fintech", "Multi-Currency", "Treasury"],
   },
   {
@@ -310,7 +310,8 @@ export function Roadmap() {
             "subheading",
             "Our roadmap follows the maturity of the platforms we operate, sequenced so each step builds on the last.",
           )}
-          className="max-w-2xl"
+          className="max-w-4xl"
+          leadClassName="max-w-4xl"
         />
         <TextLink to="/contact" className="shrink-0 pb-2">
           Partner with us

@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "@/lib/site";
+import { Field } from "@/components/site/contact/ContactField";
+import { LABEL_CLASS, INPUT_CLASS, ERROR_CLASS } from "@/components/site/contact/field-styles";
 import { useId, useRef, useState } from "react";
 import { AlertCircle, ArrowRight, Check, Loader2, Mail, MapPin } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -39,11 +41,6 @@ export const Route = createFileRoute("/contact")({
 // the canvas, with a hairline border, which is what makes a field legible on a near-black page
 // without painting a white box on it. There is no bespoke focus ring: `:focus-visible` is defined
 // once globally in `styles.css`.
-
-const LABEL_CLASS = "block text-[11px] font-semibold uppercase tracking-[0.18em] text-bone-soft";
-const INPUT_CLASS =
-  "mt-2 block w-full rounded-md border border-border bg-surface-1 px-3.5 py-2.5 text-sm text-foreground transition-colors placeholder:text-bone-faint hover:border-hairline-strong disabled:opacity-60 aria-[invalid=true]:border-destructive";
-const ERROR_CLASS = "mt-1.5 text-[12px] text-destructive";
 
 const EXPECTATIONS = [
   {
@@ -437,61 +434,5 @@ function ContactPage() {
         </Panel>
       </Section>
     </SiteShell>
-  );
-}
-
-// ─── Reusable field ───────────────────────────────────────────────────────────
-
-function Field({
-  id,
-  name,
-  label,
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-  required,
-  disabled,
-  maxLength,
-  error,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  type?: string;
-  required?: boolean;
-  disabled?: boolean;
-  maxLength?: number;
-  error?: string;
-}) {
-  return (
-    <div>
-      <label className={LABEL_CLASS} htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        data-field={name}
-        type={type}
-        value={value}
-        required={required}
-        aria-required={required}
-        disabled={disabled}
-        maxLength={maxLength}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${id}-err` : undefined}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className={INPUT_CLASS}
-      />
-      {error && (
-        <p id={`${id}-err`} className={ERROR_CLASS}>
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

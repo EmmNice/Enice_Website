@@ -168,6 +168,8 @@ function StatusPage() {
           id="status-heading"
           eyebrow="System Status"
           heading="Platform Availability"
+          className="max-w-5xl"
+          leadClassName="max-w-4xl"
           lead="These checks run live from your browser against our public endpoints, so what you see here is what your network can actually reach right now."
         />
 

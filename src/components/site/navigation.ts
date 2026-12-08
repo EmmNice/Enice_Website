@@ -1,3 +1,4 @@
+
 /**
  * The public site's information architecture, in one place.
  *
@@ -48,60 +49,75 @@ export function isLeaf(entry: NavEntry): entry is NavLeaf {
   return !("items" in entry);
 }
 
+export function isGroupActive(group: NavGroup, pathname: string): boolean {
+  if (group.to && pathname.startsWith(group.to)) return true;
+  return group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+}
+
 export const PRODUCTS: NavItem[] = [
   {
     // Still being built, not generally available. The roadmap agrees: the extended pilot is
     // complete and the developer API is in public beta, but nothing on it has launched.
     label: "PulsePay",
     to: "/portfolio/pulsepay",
-    description: "Virtual card issuance, programmable wallets and embedded treasury.",
+    description: "",
     stage: "building",
   },
   {
     // Unlaunched: waitlist only. The roadmap carries the launch milestones.
     label: "PrideTrade",
     to: "/portfolio/pride",
-    description: "Digital asset trading and custody across the ENICE ecosystem.",
+    description: "",
     stage: "building",
   },
+];
+
+export const COMPANY: NavItem[] = [
+  { label: "About ENICE", to: "/about", description: "" },
+  { label: "Compliance", to: "/compliance", description: "" },
 ];
 
 export const RESOURCES: NavItem[] = [
   {
     label: "Documentation",
     to: "/docs",
-    description: "ENICE Core API reference: authentication, endpoints and webhooks.",
+    description: "",
   },
   {
     label: "Roadmap",
     to: "/roadmap",
-    description: "What is shipped, in progress, and planned next.",
+    description: "",
   },
   {
     label: "Blog",
     to: "/blog/",
-    description: "Engineering and product writing from the team.",
+    description: "",
   },
   {
     label: "News & Changelog",
     to: "/news/",
-    description: "Platform updates and company news.",
+    description: "",
   },
   {
     label: "System Status",
     to: "/status",
-    description: "Live availability of the public API and website.",
+    description: "",
   },
 ];
 
 export const NAV_ENTRIES: NavEntry[] = [
+  { label: "Home", to: "/" },
   {
     label: "Products",
     to: "/portfolio",
     items: PRODUCTS,
     footer: { label: "All products", to: "/portfolio" },
   },
-  { label: "Company", to: "/about" },
+  {
+    label: "Company",
+    to: "/about",
+    items: COMPANY,
+  },
   {
     label: "Resources",
     items: RESOURCES,
@@ -158,27 +174,33 @@ export function navFromCms(items: CmsNavItem[] | undefined): NavEntry[] | null {
         !isRetiredProductPath(child.url),
     );
 
-    if (children.length === 0) {
+    const isCompany = item.label.trim().toLowerCase() === "company";
+    if (children.length === 0 && !isCompany) {
       return { label: item.label.trim(), to: item.url.trim() };
     }
 
     return {
       label: item.label.trim(),
+      // Company destinations are intentionally controlled by the frontend IA so stale CMS links
+      // cannot reintroduce unimplemented routes or diverge between desktop and mobile.
       // A group whose own URL is a real page keeps it as the "see all" link; one that exists only
       // to hold children (`#`, or the same URL as a child) does not get a redundant footer link.
       to: item.url.trim(),
-      items: children.map((child) => {
-        const known = DESCRIPTIONS.get(child.url.trim());
-        return {
-          label: child.label.trim(),
-          to: child.url.trim(),
-          description: known?.desc,
-          stage: known?.stage,
-        };
-      }),
-      footer: /^\/[^#]/.test(item.url.trim())
-        ? { label: `All ${item.label.trim().toLowerCase()}`, to: item.url.trim() }
-        : undefined,
+      items: isCompany
+        ? COMPANY
+        : children.map((child) => {
+            const known = DESCRIPTIONS.get(child.url.trim());
+            return {
+              label: child.label.trim(),
+              to: child.url.trim(),
+              description: known?.desc,
+              stage: known?.stage,
+            };
+          }),
+      footer:
+        !isCompany && /^\/[^#]/.test(item.url.trim())
+          ? { label: `All ${item.label.trim().toLowerCase()}`, to: item.url.trim() }
+          : undefined,
     };
   });
 }

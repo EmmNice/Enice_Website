@@ -7,16 +7,15 @@
  *
  * ## Two themes, one renderer
  *
- * The public site is dark; the admin preview needs the same layout to be legible on light chrome.
+ * The public site and admin preview support both light and dark rendering through explicit theme classes.
  * Rather than duplicate the renderer, every block reads its classes from a theme object. That is
  * what guarantees the admin's preview is structurally identical to what a visitor sees, the only
  * thing that differs is colour. The two class sets stay separate on purpose: collapsing them would
  * mean one of the two surfaces silently renders for the wrong background.
  *
  * The dark set is written in the public design-system tokens (`bone`, `electric`, `surface-*`), which
- * are declared on `.site`, a class `__root.tsx` keeps on `<html>` for public routes and removes
- * under /admin. So the dark theme scopes itself with that class, because the admin preview renders
- * `theme="dark"` outside `.site` and would otherwise resolve every one of those tokens to nothing.
+ * are declared on `.site`. The Website Manager preview uses its explicit `theme` prop so the
+ * rendered document stays independent of the visitor's public-site preference.
  *
  * ## Reading typography
  *

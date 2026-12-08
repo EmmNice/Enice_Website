@@ -165,6 +165,8 @@ function BlogPage() {
           id="blog-heading"
           eyebrow="ENICE Group Dispatch"
           heading="Blog and Changelog"
+          className="max-w-5xl"
+          leadClassName="max-w-4xl"
           lead="Updates on our products, infrastructure changes, and platform launches, and everything happening inside ENICE Group."
         />
       </Section>

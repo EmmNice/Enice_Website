@@ -87,12 +87,12 @@ const PRODUCTS: Product[] = [
     accent: "accent-pulsepay",
     icon: CreditCard,
     summary:
-      "Naira and USD virtual cards, programmable wallets, embedded KYC and instant transfers.",
-    desc: "A virtual payment platform for modern commerce: instant Naira and USD card issuance, programmable wallets, embedded KYC, and fast peer-to-peer transfers built for businesses and individuals.",
+      "Digital payments, money transfers, virtual cards, bill payments and money management services.",
+    desc: "Offers digital payments, money transfers, virtual cards, bill payments and money management services.",
     bullets: [
-      "Virtual Naira and USD cards on demand",
-      "Wallets with spend controls and ledgers",
-      "KYC and fraud checks built into every flow",
+      "Digital payments",
+      "Money transfers and virtual cards",
+      "Bill payments and money management services",
     ],
     facts: [
       { label: "Cards", value: "Naira & USD" },
@@ -105,13 +105,9 @@ const PRODUCTS: Product[] = [
     kicker: "Digital assets",
     accent: "accent-pride",
     icon: Bitcoin,
-    summary: "Trading and custody for digital assets, with its own ledger and controls.",
-    desc: "PrideTrade is ENICE Group's digital asset platform: trading, custody and transfers in one account, run on its own ledger and compliance controls.",
-    bullets: [
-      "Digital asset trading in one account",
-      "Custody and transfers built on the ENICE ledger",
-      "KYC and monitoring built in from day one",
-    ],
+    summary: "Cryptocurrency trading, digital asset management and related financial services.",
+    desc: "Offers cryptocurrency trading, digital asset management and related financial services.",
+    bullets: ["Cryptocurrency trading", "Digital asset management", "Related financial services"],
     facts: [
       { label: "Launch", value: "2027" },
       { label: "Category", value: "Digital assets" },

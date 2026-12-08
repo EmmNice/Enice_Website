@@ -4,7 +4,8 @@ import { useSiteChrome } from "@/lib/cms/use-chrome";
 import { cn } from "@/lib/utils";
 
 /**
- * The committed brand mark, the dark-background variant, since the public site is dark throughout.
+ * The committed brand marks, with a dark-background and light-background variant for the public
+ * site's switchable themes.
  *
  * A static asset rather than a CMS value on purpose. Production runs without a `DATABASE_URL`, so
  * `bootstrap.design` comes back `null` and a CMS-only logo would never appear on the live site.
@@ -16,7 +17,8 @@ import { cn } from "@/lib/utils";
  *
  * See `scripts/brand-mark.mjs` for the other colourways and where the geometry came from.
  */
-const BUILT_IN_MARK = "/brand/enice-mark.svg";
+const BUILT_IN_MARK_DARK = "/brand/enice-mark.svg";
+const BUILT_IN_MARK_LIGHT = "/brand/enice-mark-light.svg";
 
 /**
  * The ENICE Group logo: brand mark plus wordmark.
@@ -48,9 +50,10 @@ export function Logo({ size = "md", className }: { size?: "md" | "sm"; className
   const { design } = useSiteChrome();
   const [markFailed, setMarkFailed] = useState(false);
 
-  // The public site is dark everywhere, so the light variant is the correct default when an
-  // administrator has supplied one.
-  const markSrc = design?.logoDarkUrl || design?.logoUrl || BUILT_IN_MARK;
+  // CMS design keeps separate light- and dark-surface logo fields. The built-in marks follow
+  // the same contract so the white portion of the mark never disappears on a light canvas.
+  const markDarkSrc = design?.logoDarkUrl || design?.logoUrl || BUILT_IN_MARK_DARK;
+  const markLightSrc = design?.logoUrl || BUILT_IN_MARK_LIGHT;
   const showMark = !markFailed;
 
   const wordmark = size === "md" ? "text-[1.3rem]" : "text-base";
@@ -75,15 +78,22 @@ export function Logo({ size = "md", className }: { size?: "md" | "sm"; className
       className={cn("tap group flex items-center gap-2.5 rounded-sm", className)}
     >
       {showMark && (
-        <img
-          src={markSrc}
-          alt=""
-          aria-hidden
-          // Width is intentionally unset: the mark's own aspect ratio decides it, so swapping in a
-          // differently proportioned asset via the CMS cannot stretch it.
-          className={cn("w-auto shrink-0", markSize)}
-          onError={() => setMarkFailed(true)}
-        />
+        <>
+          <img
+            src={markDarkSrc}
+            alt=""
+            aria-hidden
+            className={cn("logo-mark-dark w-auto shrink-0", markSize)}
+            onError={() => setMarkFailed(true)}
+          />
+          <img
+            src={markLightSrc}
+            alt=""
+            aria-hidden
+            className={cn("logo-mark-light w-auto shrink-0", markSize)}
+            onError={() => setMarkFailed(true)}
+          />
+        </>
       )}
       <span aria-hidden className={cn("flex items-baseline tracking-tight", wordmark)}>
         <span className={cn("font-extrabold", showMark ? "text-foreground" : "enice-mark")}>E</span>
