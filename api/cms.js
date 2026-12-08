@@ -5392,6 +5392,15 @@ function parseDomainToApiOptions(domain) {
     tracking_subdomain: domain.trackingSubdomain
   };
 }
+function buildQueryUrl(base, params = {}) {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === void 0) continue;
+    searchParams.set(key, Array.isArray(value) ? value.join(",") : String(value));
+  }
+  const queryString = searchParams.toString();
+  return queryString ? `${base}?${queryString}` : base;
+}
 function buildMetricsQuery(options) {
   const params = {
     start_date: options.startDate,
@@ -5411,15 +5420,6 @@ function buildMetricsQuery(options) {
 function buildInboxPath(selector) {
   const idOrEmail = selector?.inboxId ?? selector?.emailAddress;
   return idOrEmail ? `/inboxes/${encodeURIComponent(idOrEmail)}` : void 0;
-}
-function buildInboxCursorUrl(base, options = {}) {
-  const searchParams = new URLSearchParams();
-  for (const [key, value] of Object.entries(options)) {
-    if (value === void 0) continue;
-    searchParams.set(key, Array.isArray(value) ? value.join(",") : String(value));
-  }
-  const queryString = searchParams.toString();
-  return queryString ? `${base}?${queryString}` : base;
 }
 function buildSuppressionsQuery(options) {
   const { origin, ...pagination } = options;
@@ -5462,12 +5462,12 @@ function getDefaultUserAgent() {
 function isDebugEnabled() {
   return typeof process !== "undefined" && process.env ? process.env.RESEND_DEBUG === "true" : false;
 }
-var import_standardwebhooks, version, ApiKeys, AutomationRuns, TRIGGER_FIELDS, SEND_EMAIL_FIELDS, WAIT_FOR_EVENT_FIELDS, CONTACT_UPDATE_FIELDS, ADD_TO_SEGMENT_FIELDS, Automations, Batch$1, Broadcasts, DOT_SEGMENT, ContactProperties, ContactImports, ContactSegments, ContactTopics, Contacts, DomainClaims, Domains, Attachments$1, Attachments, Receiving, Emails, Events$1, missingInboxError, InboxAgent, InboxDrafts, InboxLabels, InboxThreadEmails, InboxThreadLabels, InboxThreads, Inboxes, Logs, OAuthGrants, Segments, Batch, missingIdentifierError, Suppressions, ChainableTemplateResult, Templates, Topics, Usage, Attempts, Events, Webhooks, defaultBaseUrl, defaultUserAgent, Resend;
+var import_standardwebhooks, version, ApiKeys, AutomationRuns, TRIGGER_FIELDS, SEND_EMAIL_FIELDS, WAIT_FOR_EVENT_FIELDS, CONTACT_UPDATE_FIELDS, ADD_TO_SEGMENT_FIELDS, Automations, Batch$1, Broadcasts, DOT_SEGMENT, ContactProperties, ContactImports, ContactSegments, ContactTopics, Contacts, DomainClaims, Forge, Domains, Attachments$1, Attachments, Receiving, Emails, Events$1, missingInboxError, InboxAgent, InboxDrafts, InboxLabels, InboxThreadEmails, InboxThreadLabels, InboxThreads, Inboxes, Logs, OAuthGrants, Segments, Batch, missingIdentifierError, Suppressions, ChainableTemplateResult, Templates, Topics, Usage, Attempts, Events, Webhooks, defaultBaseUrl, defaultUserAgent, Resend;
 var init_dist = __esm({
   "node_modules/resend/dist/index.mjs"() {
     init_postal_mime();
     import_standardwebhooks = __toESM(require_dist(), 1);
-    version = "6.38.1";
+    version = "6.42.0";
     ApiKeys = class {
       constructor(resend) {
         this.resend = resend;
@@ -5503,6 +5503,9 @@ var init_dist = __esm({
         const qs = searchParams.toString();
         const url = qs ? `/automations/${options.automationId}/runs?${qs}` : `/automations/${options.automationId}/runs`;
         return await this.resend.get(url, requestOptions);
+      }
+      async cancel(options, requestOptions = {}) {
+        return await this.resend.post(`/automations/${options.automationId}/runs/${options.runId}/cancel`, void 0, requestOptions);
       }
     };
     TRIGGER_FIELDS = { eventName: "event_name" };
@@ -5954,10 +5957,19 @@ var init_dist = __esm({
         return await this.resend.post(`/domains/${domainId}/claim/verify`, void 0, requestOptions);
       }
     };
+    Forge = class {
+      constructor(resend) {
+        this.resend = resend;
+      }
+      async enable(payload, requestOptions = {}) {
+        return await this.resend.post(`/domains/${payload.id}/forge`, { custom_return_path: payload.customReturnPath }, requestOptions);
+      }
+    };
     Domains = class {
       constructor(resend) {
         this.resend = resend;
         this.claims = new DomainClaims(this.resend);
+        this.forge = new Forge(this.resend);
       }
       async create(payload, requestOptions = {}) {
         return await this.resend.post("/domains", parseDomainToApiOptions(payload), requestOptions);
@@ -5981,8 +5993,9 @@ var init_dist = __esm({
       async remove(id, requestOptions = {}) {
         return await this.resend.delete(`/domains/${id}`, void 0, requestOptions);
       }
-      async verify(id, requestOptions = {}) {
-        return await this.resend.post(`/domains/${id}/verify`, void 0, requestOptions);
+      async verify(id, options = {}) {
+        const { scope, ...requestOptions } = options;
+        return await this.resend.post(`/domains/${id}/verify`, scope ? { scope } : void 0, requestOptions);
       }
     };
     Attachments$1 = class {
@@ -6026,7 +6039,15 @@ var init_dist = __esm({
         return await this.resend.get(path, requestOptions);
       }
       async list(options = {}, requestOptions = {}) {
-        const url = buildPaginationUrl("/emails/receiving", options);
+        const { to, startDate, endDate, limit } = options;
+        const url = buildQueryUrl("/emails/receiving", {
+          to,
+          start_date: startDate,
+          end_date: endDate,
+          limit,
+          after: "after" in options ? options.after : void 0,
+          before: "before" in options ? options.before : void 0
+        });
         return await this.resend.get(url, requestOptions);
       }
       async forward(options, requestOptions = {}) {
@@ -6115,7 +6136,7 @@ var init_dist = __esm({
           html,
           attachments: [{
             filename: "forwarded_message.eml",
-            content: Buffer.from(raw.content).toString("base64"),
+            content: encodeBase64(new Uint8Array(raw.content)),
             content_type: "message/rfc822"
           }]
         }, requestOptions);
@@ -6244,7 +6265,7 @@ var init_dist = __esm({
         const inboxPath = buildInboxPath(options);
         if (!inboxPath) return missingInboxError();
         const { limit, after, before } = options;
-        const url = buildInboxCursorUrl(`${inboxPath}/drafts`, {
+        const url = buildQueryUrl(`${inboxPath}/drafts`, {
           limit,
           after,
           before
@@ -6402,7 +6423,7 @@ var init_dist = __esm({
         const inboxPath = buildInboxPath(options);
         if (!inboxPath) return missingInboxError();
         const { folders, labels, read, limit, after, before } = options;
-        const url = buildInboxCursorUrl(`${inboxPath}/threads`, {
+        const url = buildQueryUrl(`${inboxPath}/threads`, {
           folders,
           labels,
           read,
@@ -6416,7 +6437,7 @@ var init_dist = __esm({
         const inboxPath = buildInboxPath(options);
         if (!inboxPath) return missingInboxError();
         const { folders, labels, read, query, from, to, cc, bcc, hasAttachment, startDate, endDate, limit, after, before } = options;
-        const url = buildInboxCursorUrl(`${inboxPath}/threads/search`, {
+        const url = buildQueryUrl(`${inboxPath}/threads/search`, {
           folders,
           labels,
           read,
@@ -8483,16 +8504,18 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
       return queryError(q, Errors.generic("COPY_IN_PROGRESS", "You cannot execute queries during copy"));
     if (q.cancelled)
       return;
+    let buffer2;
     try {
-      q.state = backend;
-      query ? sent.push(q) : (query = q, query.active = true);
       build(q);
-      return write(toBuffer(q)) && !q.describeFirst && !q.cursorFn && sent.length < max_pipeline && (!q.options.onexecute || q.options.onexecute(connection2));
+      buffer2 = toBuffer(q);
     } catch (error2) {
-      sent.length === 0 && write(Sync);
-      errored(error2);
+      query || (query = q, write(Sync));
+      queryError(q, error2);
       return true;
     }
+    q.state = backend;
+    query ? sent.push(q) : (query = q, query.active = true);
+    return write(buffer2) && !q.describeFirst && !q.cursorFn && sent.length < max_pipeline && (!q.options.onexecute || q.options.onexecute(connection2));
   }
   function toBuffer(q) {
     if (q.parameters.length >= 65534)

@@ -186,7 +186,7 @@ function Landing() {
             </h1>
 
             <p
-              className="animate-hero-up mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-bone-strong sm:text-lg"
+              className="animate-hero-up mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-white sm:text-lg"
               style={{ animationDelay: "120ms" }}
             >
               <StyledText
@@ -195,7 +195,7 @@ function Landing() {
                   "subheading",
                   "ENICE develops financial technology and digital asset infrastructure through PulsePay and PrideTrade, creating solutions that simplify payments and expand access to digital financial services.",
                 )}
-                accentClassName="text-electric"
+                accentClassName="text-white"
               />
             </p>
 

@@ -33,7 +33,7 @@ function RoadmapPage() {
       */}
       <Section spacing="tight" glow="center" aria-labelledby="roadmap-heading">
         <div className="road-map">
-            <SectionIntro
+          <SectionIntro
             level={1}
             id="roadmap-heading"
             eyebrow="Execution · Product Timeline"

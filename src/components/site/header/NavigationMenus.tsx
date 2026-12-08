@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useId, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
@@ -89,9 +88,7 @@ export function MenuButton({
                   className="group/item block rounded-md px-3 py-2.5 transition-colors hover:bg-surface-3"
                 >
                   <span className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-foreground">
-                      {item.label}
-                    </span>
+                    <span className="text-[13px] font-semibold text-foreground">{item.label}</span>
                     {item.stage === "building" && (
                       <span className="rounded-full border border-electric/25 px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.14em] text-electric">
                         In development
@@ -246,10 +243,7 @@ export function MobileNav({
 
         <div className="relative flex-1 overflow-y-auto overscroll-contain px-5 py-6">
           {groups.map((group) => (
-            <details
-              key={group.label}
-              className="group/mobile mb-5 border-b border-border pb-4"
-            >
+            <details key={group.label} className="group/mobile mb-5 border-b border-border pb-4">
               <summary className="flex cursor-pointer list-none items-center justify-between py-2 [&::-webkit-details-marker]:hidden">
                 <span className="eyebrow eyebrow-muted">{group.label}</span>
                 <ChevronDown

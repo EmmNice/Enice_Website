@@ -85,7 +85,7 @@ var PAGE_SEO = {
   },
   "/portfolio/pulsepay": {
     title: "PulsePay | Virtual Payment Platform by ENICE Group",
-    description: "PulsePay by ENICE Group: virtual Naira and USD card issuance, built-in KYC, programmable wallets, peer-to-peer transfers, and fraud monitoring for modern commerce."
+    description: "PulsePay offers digital payments, money transfers, virtual cards, bill payments and money management services."
   },
   "/portfolio/pride": {
     title: "PrideTrade | Digital Asset Platform by ENICE Group",
@@ -917,16 +917,18 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
       return queryError(q, Errors.generic("COPY_IN_PROGRESS", "You cannot execute queries during copy"));
     if (q.cancelled)
       return;
+    let buffer2;
     try {
-      q.state = backend;
-      query ? sent.push(q) : (query = q, query.active = true);
       build(q);
-      return write(toBuffer(q)) && !q.describeFirst && !q.cursorFn && sent.length < max_pipeline && (!q.options.onexecute || q.options.onexecute(connection2));
+      buffer2 = toBuffer(q);
     } catch (error2) {
-      sent.length === 0 && write(Sync);
-      errored(error2);
+      query || (query = q, write(Sync));
+      queryError(q, error2);
       return true;
     }
+    q.state = backend;
+    query ? sent.push(q) : (query = q, query.active = true);
+    return write(buffer2) && !q.describeFirst && !q.cursorFn && sent.length < max_pipeline && (!q.options.onexecute || q.options.onexecute(connection2));
   }
   function toBuffer(q) {
     if (q.parameters.length >= 65534)

@@ -612,11 +612,11 @@
   }
 
   /* PulsePay wordmark */
-/* PulsePay wordmark: colour only the Pay portion */
-.product-theme-pulsepay .pulsepay-wordmark h1 .text-electric {
-  color: #CC444B !important;
-  -webkit-text-fill-color: #CC444B !important;
-}
+  /* PulsePay wordmark: colour only the Pay portion */
+  .product-theme-pulsepay .pulsepay-wordmark h1 .text-electric {
+    color: #cc444b !important;
+    -webkit-text-fill-color: #cc444b !important;
+  }
 
   .panel-raised {
     position: relative;
@@ -710,7 +710,6 @@
     border-color: color-mix(in srgb, var(--electric) 26%, var(--border));
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--electric) 18%, transparent);
   }
-
 
   /* Hairline-divided grid: children sit on the border colour and paint their own
      background, which is how the 1px rules between cards stay exactly 1px. */
@@ -1109,39 +1108,38 @@
     border-color: #ffffff;
   }
 
-    /* Inside @layer components */
+  /* Inside @layer components */
   .pulsepay-wordmark .eyebrow {
     display: inline-block;
     gap: 0;
     text-align: center;
     letter-spacing: 0.5em !important;
-    word-spacing: normal !important;  
+    word-spacing: normal !important;
     line-height: 1.35;
   }
 
-   .compliance-kicker .eyebrow {
+  .compliance-kicker .eyebrow {
     display: inline-block;
     gap: 0;
     text-align: center;
     letter-spacing: 0.5em !important;
-    word-spacing: normal !important;  
+    word-spacing: normal !important;
     line-height: 1.35;
     font-size: 0.625rem;
   }
 
-   .road-map .eyebrow {
+  .road-map .eyebrow {
     display: inline-block;
     gap: 0;
     text-align: center;
     letter-spacing: 0.5em !important;
-    word-spacing: normal !important;  
+    word-spacing: normal !important;
     line-height: 1.35;
     font-size: 0.625rem;
   }
-
 
   /* Inside @layer components */
-/* .pulsepay-wordmark .eyebrow {
+  /* .pulsepay-wordmark .eyebrow {
   display: inline-block;
   gap: 0;
   text-align: left;
@@ -1149,8 +1147,6 @@
   word-spacing: normal;
   line-height: 1.4;
 } */
-
-
 }
 
 /* ── Touch and small-screen refinements ─────────────────────────────────────
@@ -1232,7 +1228,7 @@
 
   /* Wide display tracking is a desktop luxury; at phone sizes it just costs characters per line
      and pushes labels onto a second row. */
-.eyebrow {
+  .eyebrow {
     font-size: 0.625rem;
     line-height: 1.4;
     letter-spacing: 0.1em;
@@ -1374,4 +1370,6 @@
   }
 }
 
-
+.compliance-kicker .type-lead {
+  white-space: pre-line;
+}

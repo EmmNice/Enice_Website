@@ -1,4 +1,3 @@
-
 /**
  * The public site's information architecture, in one place.
  *

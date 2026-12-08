@@ -67,9 +67,7 @@ function usePublicPageMotion() {
       main.querySelectorAll<HTMLElement>(
         "section, [data-motion-reveal], main > article, main > div > article",
       ),
-    ).filter(
-      (element) => !element.contains(heading) && !element.querySelector("section"),
-    );
+    ).filter((element) => !element.contains(heading) && !element.querySelector("section"));
     const cards = Array.from(
       main.querySelectorAll<HTMLElement>(
         ".grid > *, [data-motion-card], .product-card, .feature-card",

@@ -7,10 +7,13 @@ export const Route = createFileRoute("/compliance")({
   component: () => (
     <div className="compliance-kicker">
       <LegalPage
-        lastUpdated="October 8, 2026"
+        lastUpdated="December 8, 2026"
         kicker="Compliance · Regulatory Posture"
         title="Regulatory Compliance"
-        intro="ENICE Technology Limited operates publicly as ENICE Group with transparency, integrity, and full adherence to applicable global and local statutory frameworks. As a product-driven technology company, our compliance program covers the platforms we build and operate."
+        intro={
+          "ENICE Technology Limited operates under the ENICE Group brand. We are committed to maintaining appropriate corporate, regulatory, and operational standards across our technology platforms and business activities.\n \nOur compliance framework is supported by formal corporate registration, data protection registration, and anti-money laundering registration in Nigeria, alongside international business identification."
+        }
+
         sections={[
           {
             // Deliberately no RC number and no entity class ("Business Name", "Limited by Shares").
@@ -18,83 +21,129 @@ export const Route = createFileRoute("/compliance")({
             // they are worth adding *correctly*, from the certificate, rather than inferred. Same
             // discipline as the Security Architecture section below, which states plainly what we do
             // not hold rather than implying it.
-            heading: "Corporate and Enterprise Registration",
+            heading: "Corporate Registration",
             body: (
-              <p>
-                ENICE Technology Limited is registered with the Corporate Affairs Commission (CAC) of
-                Nigeria and operates publicly under the ENICE Group brand. The company meets all local
-                operational, reporting, and statutory requirements that apply to registered Nigerian
-                businesses.
-              </p>
-            ),
-          },
-          {
-            heading: "Commerce and Financial Infrastructure Compliance",
-            body: (
-              <div className="space-y-4">
+              <>
                 <p>
-                  <span className="font-medium text-foreground">
-                    Anti-Money Laundering (AML) and KYC.
-                  </span>{" "}
-                  Our platforms rely on rigorous Know Your Customer and Anti-Money Laundering
-                  verification frameworks to prevent illicit financial flows, identity theft, and
-                  commercial fraud.
+                  ENICE Technology Limited is duly incorporated in the federal Republic of Nigeria
+                  under the Corporate Affairs Commision.
                 </p>
-                <p>
-                  <span className="font-medium text-foreground">Data security standards.</span> Any
-                  financial processing that runs in our environments uses industry-standard security
-                  architectures, including PCI-DSS compliant gateways, so data pipelines stay secure
-                  end to end.
-                </p>
-              </div>
-            ),
-          },
-          {
-            heading: "Global Data Compliance Frameworks",
-            body: (
-              <div className="space-y-4">
-                <p>
-                  We map our application data models to comply with leading privacy regulations based
-                  on user demographics:
-                </p>
-                <ul className="list-disc space-y-2 pl-5">
-                  <li>
-                    <span className="font-medium text-foreground">NDPA and NDPR.</span> Compliant with
-                    the Nigerian Data Protection Act and Regulation on consumer data privacy.
-                  </li>
-                  <li>
-                    <span className="font-medium text-foreground">
-                      GDPR and international standards.
-                    </span>{" "}
-                    Adhering to strict data-controllership rules for cross-border data transfers and
-                    user consent in global commerce.
-                  </li>
+                <ul className="m-0 list-none p-0 space-y-1">
+                  <li>Legal Entity: ENICE Technology Limited</li>
+                  <li>Registration Number: RC 9753253</li>
+                  <li>Jurdisdiction: Federal Republic of Nigerian</li>
+                  <li>Public Brand: ENICE Group</li>
                 </ul>
+              </>
+            ),
+          },
+          {
+            heading: "Data Protection Regulation",
+            body: (
+              <div className="space-y-4">
+                <h2>Nigerian Data Protection Commission (NDPC)</h2>
+                <p>
+                  ENICE Technology Limited is registered with the Nigeria Data Protection Commission
+                  as a Data Controller and Processor of Major Importance pursuant to the Nigeria
+                  Data Protection Act, 2023.
+                </p>
+
+                <ul className="m-0 list-none p-0 space-y-1">
+                  <li>Reistration Number: NDPC/DCP/165865</li>
+                  <li>Registration Date: 2 December 2026</li>
+                  <li>Validity: 2 December 2026 - 2 December 2027</li>
+                  <li>Regulatory Authority: Nigeria Data Protection Commission</li>
+                </ul>
+                <p>
+                  We recognise our responsibilities concerning the lawful collection, processing,
+                  storage and protection of personal data the privacy rights of individuals.
+                </p>
               </div>
             ),
           },
           {
-            heading: "Security Architecture",
+            heading: "Anti-Money Laundering Registration",
             body: (
-              <p>
-                Our systems apply row-level security on every multi-tenant database, encryption in
-                transit and at rest, and audit logging of privileged actions.
-              </p>
+              <div className="space-y-4">
+                <h2>Special Control Unit Against Money Laundering (SCUML)</h2>
+                <p>
+                  ENICE Technology Limited has obtained SCUML registration under the anti-money
+                  laundering regulatory framework administered through the Economic and Financial
+                  Crimes Commision (EFCC).
+                </p>
+                <p>
+                  Our commitment includes supporting applicable Anti-Money Laundering (AML) and
+                  Counter-Financing of Terrorism (CFT) obligations, appropriate customer
+                  verification processes and prevent illicit financial activities.
+                </p>
+              </div>
             ),
           },
           {
-            heading: "Contact for Regulatory Matters",
+            heading: "International Business Identification",
             body: (
-              <p>
-                Regulators, auditors, and compliance partners can reach our compliance team at{" "}
-                <a
-                  href="mailto:compliance@enicehq.com"
-                  className="font-medium text-primary hover:underline"
-                >
-                  compliance@enicehq.com
-                </a>
-                .
-              </p>
+              <>
+                <h2>Dun & Bradstreet (D-U-N-S)</h2>
+
+                <p>
+                  ENICE Technology Limited has been assigned a D-U-N-S Number by Dun & Bradstreet
+                  following business verification,
+                </p>
+
+                <ul className="m-0 list-none p-0 space-y-1">
+                  <li>D-U-N-S Number: 327083439</li>
+                  <li>Organisation: ENICE Technology Limited</li>
+                </ul>
+
+                <p>
+                  This identifier provides an internationally recognsed means of identifying our
+                  business within global commercial and business verification systems.
+                </p>
+              </>
+            ),
+          },
+          {
+            heading: "Financial Infrastructure and Compliance Partnerships",
+            body: (
+              <>
+                <p>
+                  ENICE works with established third-party financial infrastructure and technology
+                  providers to support its products and services.
+                </p>
+                <p>
+                  Our financial arrangements include banking and transactional services through our
+                  banking partner, alongside external identity verification and other specialised
+                  technology providers.
+                </p>
+                <p>
+                  These arrangements support our operational framework. They do not constitute
+                  indepent banking or payment service licences held by ENICE Technology Limited.
+                </p>
+              </>
+            ),
+          },
+          {
+            heading: "Regulatory Enquiries",
+            body: (
+              <>
+                <p>
+                  For regulatory, compliance, audit and institutional enquiries, please contact our
+                  compliance team.
+                </p>
+                <ul className="m-0 list-none p-0 space-y-1">
+                  <li>
+                    Email:{" "}
+                    <a
+                      href="mailto:compliance@enicehq.com"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      compliance@enicehq.com
+                    </a>
+                  </li>
+                  <li>Organisation: ENICE Technology Limited</li>
+                  <li>Brand: ENICE Group</li>
+                </ul>
+              </>
             ),
           },
         ]}
