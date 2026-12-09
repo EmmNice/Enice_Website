@@ -602,3 +602,34 @@ export async function applyApprovedPulsePayCopy(): Promise<void> {
     ON CONFLICT (key) DO NOTHING
   `;
 }
+
+/**
+ * The products band said "Start with the product you need", which reads like a shop rather than a
+ * company describing what it builds. The band now carries the copy the page was written with.
+ */
+const PORTFOLIO_BAND_MARKER = "copy_fixes_portfolio_band_v1";
+
+export async function applyPortfolioBandCopy(): Promise<void> {
+  const sql = db();
+
+  const existing = await sql<{ key: string }[]>`
+    SELECT key FROM site_settings WHERE key = ${PORTFOLIO_BAND_MARKER}
+  `;
+  if (existing.length > 0) return;
+
+  await sql`
+    UPDATE site_sections
+       SET fields = fields
+         || jsonb_build_object(
+              'eyebrow', 'Products & technology',
+              'heading', 'A growing portfolio, held to one standard of engineering',
+              'subheading', 'PulsePay and PrideTrade are the first. Each is designed, built and operated by ENICE on its own infrastructure, and the portfolio is built to grow.'
+            )
+     WHERE key = 'home.portfolio'
+  `;
+
+  await sql`
+    INSERT INTO site_settings (key, value) VALUES (${PORTFOLIO_BAND_MARKER}, ${json({ applied: true })})
+    ON CONFLICT (key) DO NOTHING
+  `;
+}
