@@ -101,8 +101,7 @@ import {
   applyHomeCopy,
   applyPortfolioCopy,
   applyPulsePayCopy,
-  applyPlainPulsePayCopy,
-  applyPulsePayWordmark,
+  applyApprovedPulsePayCopy,
   normalizeSectionFields,
 } from "./lib/repo/copy-fixes";
 import {
@@ -448,12 +447,11 @@ router.add("GET /dashboard", async () => {
   await seedWebsiteDefaults();
   await applyCopyFixes();
   await applyPulsePayCopy();
-  await applyPulsePayWordmark();
-  await applyPlainPulsePayCopy();
   await applyPrideTradeCopy();
   await applyPortfolioCopy();
   await applyHomeCopy();
   await normalizeSectionFields();
+  await applyApprovedPulsePayCopy();
   return dashboardSnapshot();
 });
 

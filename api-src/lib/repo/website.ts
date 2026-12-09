@@ -914,7 +914,7 @@ const DEFAULT_SECTIONS: {
           kicker: "DIGITAL PAYMENTS",
           title: "PulsePay",
           description:
-            "A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.",
+            "A virtual payment platform for modern commerce: instant Naira and USD card issuance, digital wallets and fast peer-to-peer transfers built for businesses and individuals.",
           bullets: "Cards: Naira & USD\nMarket: Nigeria",
           url: "/portfolio/pulsepay",
         },
@@ -1082,7 +1082,7 @@ const DEFAULT_SECTIONS: {
         {
           title: "Extended Pilot with Regional Treasury Partners",
           description:
-            "when: Q3 2026\nstatus: completed\nproduct: PulsePay\ntags: Fintech, Wallets, KYC\n\nNaira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa.",
+            "when: Q3 2026\nstatus: completed\nproduct: PulsePay\ntags: Fintech, Wallets, KYC\n\nDigital wallets, instant virtual card issuance, and compliance controls, rolled out to a wider pilot group across West Africa.",
         },
         {
           title: "PrideTrade Waitlist and Platform Preview",
@@ -1097,7 +1097,7 @@ const DEFAULT_SECTIONS: {
         {
           title: "Multi-Currency Expansion",
           description:
-            "when: H1 2027\nstatus: planned\nproduct: PulsePay\ntags: Fintech, Multi-Currency, Treasury\n\nMulti-currency account rails, spending limits set by the business, and treasury operations opening to all businesses.",
+            "when: H1 2027\nstatus: planned\nproduct: PulsePay\ntags: Fintech, Multi-Currency, Treasury\n\nMulti-currency wallet rails and treasury operations opening to all businesses.",
         },
         {
           title: "PrideTrade Public Launch",
@@ -1473,7 +1473,7 @@ const DEFAULT_SECTIONS: {
       eyebrow: "Digital Banking & Financial Platform",
       heading: "PulsePay",
       subheading:
-        "A complete digital banking platform for everyday money—open instant Naira accounts, send fast transfers, pay bills, spend globally with Naira and USD virtual cards, and manage your money with Fin, your built-in AI financial assistant.",
+        "A modern financial technology platform that makes everyday payments, money management and financial control easier.",
     },
   },
   /*
@@ -1519,22 +1519,10 @@ const DEFAULT_SECTIONS: {
         "PulsePay covers the whole of everyday money: accounts, transfers, cards, bills, protection and a built-in assistant, in one platform.",
       items: [
         {
-          icon: "Landmark",
-          title: "Instant Naira Bank Accounts",
-          description:
-            "Get a dedicated Nigerian bank account in minutes to receive salaries, collect payments, and hold funds securely.",
-        },
-        {
           icon: "Send",
-          title: "Fast Transfers & P2P Payments",
+          title: "Instant Transfer and Payments",
           description:
-            "Send money instantly to any Nigerian bank account or transfer between PulsePay wallets with zero friction.",
-        },
-        {
-          icon: "CreditCard",
-          title: "Naira & USD Virtual Cards",
-          description:
-            "Issue Naira and USD virtual cards in seconds for seamless local checkouts, international subscriptions, and global online spend.",
+            "Send and receive money instantly across Nigerian bank accounts or between PulsePay wallets with zero friction.",
         },
         {
           icon: "Receipt",
@@ -1543,16 +1531,34 @@ const DEFAULT_SECTIONS: {
             "Pay electricity, cable TV, internet, airtime, and data bills in seconds with instant receipts and automated recurring schedules.",
         },
         {
-          icon: "ShieldCheck",
-          title: "Built-in KYC & Fraud Protection",
+          icon: "CreditCard",
+          title: "Virtual Dollar Cards",
           description:
-            "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer.",
+            "Issue virtual USD cards in seconds for seamless international subscriptions, global checkouts, and secure online payments.",
+        },
+        {
+          icon: "PieChart",
+          title: "Money Manager",
+          description:
+            "Track spending, categorize expenses, and monitor your cashflow in real time to stay in complete control of your personal finances.",
+        },
+        {
+          icon: "Vault",
+          title: "Smart Vault",
+          description:
+            "Automate your savings and lock away funds toward specific financial goals while managing your money effortlessly.",
         },
         {
           icon: "Sparkles",
-          title: "Fin AI Financial Assistant",
+          title: "Financial AI Assistant",
           description:
-            "Track spending, get smart cashflow insights, and execute transfers or bill payments using natural voice and text commands.",
+            "Get personalized financial insights and execute transfers, savings, or bill payments using natural voice and text commands.",
+        },
+        {
+          icon: "ShieldCheck",
+          title: "Financial Security and Protection",
+          description:
+            "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer.",
         },
       ],
     },
