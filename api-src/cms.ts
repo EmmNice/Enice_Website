@@ -102,6 +102,7 @@ import {
   applyPortfolioCopy,
   applyPulsePayCopy,
   applyApprovedPulsePayCopy,
+  applyPortfolioBandCopy,
   normalizeSectionFields,
 } from "./lib/repo/copy-fixes";
 import {
@@ -452,6 +453,7 @@ router.add("GET /dashboard", async () => {
   await applyHomeCopy();
   await normalizeSectionFields();
   await applyApprovedPulsePayCopy();
+  await applyPortfolioBandCopy();
   return dashboardSnapshot();
 });
 

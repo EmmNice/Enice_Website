@@ -16372,6 +16372,28 @@ async function applyApprovedPulsePayCopy() {
     ON CONFLICT (key) DO NOTHING
   `;
 }
+var PORTFOLIO_BAND_MARKER = "copy_fixes_portfolio_band_v1";
+async function applyPortfolioBandCopy() {
+  const sql = db();
+  const existing = await sql`
+    SELECT key FROM site_settings WHERE key = ${PORTFOLIO_BAND_MARKER}
+  `;
+  if (existing.length > 0) return;
+  await sql`
+    UPDATE site_sections
+       SET fields = fields
+         || jsonb_build_object(
+              'eyebrow', 'Products & technology',
+              'heading', 'A growing portfolio, held to one standard of engineering',
+              'subheading', 'PulsePay and PrideTrade are the first. Each is designed, built and operated by ENICE on its own infrastructure, and the portfolio is built to grow.'
+            )
+     WHERE key = 'home.portfolio'
+  `;
+  await sql`
+    INSERT INTO site_settings (key, value) VALUES (${PORTFOLIO_BAND_MARKER}, ${json({ applied: true })})
+    ON CONFLICT (key) DO NOTHING
+  `;
+}
 
 // api-src/lib/repo/admins.ts
 function mapAdmin(row) {
@@ -17389,6 +17411,7 @@ router.add("GET /dashboard", async () => {
   await applyHomeCopy();
   await normalizeSectionFields();
   await applyApprovedPulsePayCopy();
+  await applyPortfolioBandCopy();
   return dashboardSnapshot();
 });
 router.add("GET /search", async ({ query }) => ({
