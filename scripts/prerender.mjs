@@ -196,14 +196,87 @@ async function fetchPublishedArticles() {
   }
 }
 
-async function writePage(pathname, headHtml, shell) {
+/**
+ * The hero band, written into the shell at build time.
+ *
+ * The app is client rendered, so the served file had an empty root and the headline only existed
+ * after hydration. That costs the largest paint on a slow connection and leaves crawlers with no
+ * copy at all. The hero is the one band whose text comes from a single section, so it is rendered
+ * here with the same markup and classes the page uses, and the app replaces it on mount. Same
+ * pixels, visible immediately.
+ */
+async function fetchHomeHero() {
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) {
+    console.log("[prerender] DATABASE_URL is not set — the hero falls back to built-in copy");
+    return null;
+  }
+
+  const sql = postgres(databaseUrl, {
+    max: 1,
+    prepare: false,
+    connect_timeout: 15,
+    ssl: /[?&]sslmode=/.test(databaseUrl)
+      ? undefined
+      : ["localhost", "127.0.0.1"].includes(new URL(databaseUrl).hostname)
+        ? false
+        : "require",
+    onnotice: () => {},
+  });
+
+  try {
+    const rows = await sql`
+      SELECT fields FROM site_sections WHERE key = 'home.hero' LIMIT 1
+    `;
+    return rows[0]?.fields ?? null;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Turns the CMS emphasis markers into markup, after escaping the text itself. */
+function withEmphasis(value, className) {
+  return escapeText(value)
+    .replace(/\[\[([^\]]+)\]\]/g, `<span class="${className}">$1</span>`)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function heroMarkup(fields) {
+  const text = (key, fallback) => {
+    const value = fields?.[key];
+    return typeof value === "string" && value.trim() ? value : fallback;
+  };
+
+  const eyebrow = text("eyebrow", "Financial technology & digital infrastructure");
+  const heading = text("heading", "Building the infrastructure behind modern finance.");
+  const lead = text(
+    "subheading",
+    "ENICE develops financial technology and digital asset infrastructure through PulsePay and PrideTrade, creating solutions that simplify payments and expand access to digital financial services.",
+  );
+  const primaryLabel = text("primaryCtaLabel", "Discover our solutions");
+  const primaryUrl = text("primaryCtaUrl", "/portfolio");
+  const secondaryLabel = text("secondaryCtaLabel", "Contact ENICE");
+  const secondaryUrl = text("secondaryCtaUrl", "/contact");
+
+  return `<section class="hero-brand relative overflow-hidden" aria-labelledby="hero-heading"><div class="page-shell relative flex min-h-[68vh] flex-col justify-center py-20 sm:py-24 lg:py-28"><div class="mx-auto max-w-3xl text-center"><p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-electric sm:text-[11.5px]">${escapeText(eyebrow)}</p><h1 id="hero-heading" class="mt-5 text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[2.875rem] lg:text-[3.5rem]" style="text-wrap:balance">${withEmphasis(heading, "text-electric")}</h1><p class="mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-white sm:text-lg">${withEmphasis(lead, "text-white")}</p><div class="btn-stack mt-9 flex flex-wrap justify-center gap-3"><a class="btn btn-primary btn-lg group" href="${attr(primaryUrl)}">${escapeText(primaryLabel)}</a><a class="btn btn-secondary btn-lg group" href="${attr(secondaryUrl)}">${escapeText(secondaryLabel)}</a></div><p class="mt-6 text-[11.5px] text-bone-faint">ENICE Group is the technology brand of ENICE Technology Limited.</p></div></div></section>`;
+}
+
+/** Puts pre-rendered markup inside the app root; the client replaces it on mount. */
+function injectBody(shell, bodyHtml) {
+  if (!bodyHtml) return shell;
+  const marker = '<div id="root"></div>';
+  if (!shell.includes(marker)) throw new Error("Could not find the app root in dist/index.html");
+  return shell.replace(marker, `<div id="root">${bodyHtml}</div>`);
+}
+
+async function writePage(pathname, headHtml, shell, bodyHtml = "") {
   // "/" is the shell itself; everything else becomes <route>/index.html.
   const target =
     pathname === "/"
       ? join(DIST, "index.html")
       : join(DIST, pathname.replace(/^\/|\/$/g, ""), "index.html");
   await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, injectHead(shell, headHtml), "utf8");
+  await writeFile(target, injectBody(injectHead(shell, headHtml), bodyHtml), "utf8");
   return target.replace(DIST + "/", "");
 }
 
@@ -219,12 +292,20 @@ async function main() {
   );
   const shell = await readFile(join(DIST, "index.html"), "utf8");
 
+  const heroFields = await fetchHomeHero().catch((err) => {
+    console.warn(
+      `[prerender] could not read the hero section (${err instanceof Error ? err.message : err})`,
+    );
+    return null;
+  });
+  const homeBody = heroMarkup(heroFields);
+
   let written = 0;
 
   for (const [pathname, seo] of Object.entries(PAGE_SEO)) {
     const url = canonicalUrl(pathname);
     const head = renderHead(buildMeta(seo, url), url, prerenderJsonLd(pathname));
-    const file = await writePage(pathname, head, shell);
+    const file = await writePage(pathname, head, shell, pathname === "/" ? homeBody : "");
     console.log(`[prerender] ${pathname.padEnd(26)} -> ${file}`);
     written++;
   }

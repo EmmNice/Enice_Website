@@ -10677,7 +10677,7 @@ VALUES ('home.portfolio', 'Featured products', 'Home', 'featureGrid', true, 'pub
   "heading": "The products we run.\\nNot a services menu.",
   "subheading": "Each one began as a problem we hit ourselves, and each one is a platform we operate day to day rather than hand over.",
   "items": [
-    {"icon":"CreditCard","kicker":"Fintech infrastructure","title":"PulsePay","description":"A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.","bullets":"Cards: Naira & USD\\nMarket: Nigeria","url":"/portfolio/pulsepay"},
+    {"icon":"CreditCard","kicker":"Fintech infrastructure","title":"PulsePay","description":"A virtual payment platform for modern commerce: instant Naira card issuance, programmable wallets, embedded KYC, and peer-to-peer transfers built for Nigerian institutions.","bullets":"Cards: Naira & USD\\nMarket: Nigeria","url":"/portfolio/pulsepay"},
     {"icon":"BrainCircuit","kicker":"Enterprise AI","title":"PulseAssist","description":"An AI operations platform for banking, fintech, and telecoms, with automated queue handling, live agent handoff, and policy-bound workflow automation.","bullets":"Channels: WhatsApp, web, email, SMS, voice\\nTenancy: Multi-tenant","url":"/portfolio/pulseassist"},
     {"icon":"Banknote","kicker":"Fintech infrastructure","title":"PulsePay Payment Collection","description":"Payment infrastructure for businesses to accept and manage customer payments through a single, developer friendly API, with real time updates and webhook notifications.","bullets":"Launch: Q1 2027\\nIntegration: One API","url":"/portfolio/payment-collection"}
   ]
@@ -10848,10 +10848,10 @@ VALUES ('home.roadmap', 'Strategic roadmap', 'Home', 'steps', true, 'published',
   "subheading": "Our roadmap follows the maturity of the platforms we operate, sequenced so each step builds on the last.",
   "items": [
     {"title":"Shared Ecosystem Framework","description":"when: Q1 2026\\nstatus: completed\\nproduct: ENICE Core\\ntags: Infrastructure, AI, Compliance\\n\\nThe unified AI pipeline, ledger, and compliance backbone that now underpins every ENICE product."},
-    {"title":"Extended Pilot with Regional Treasury Partners","description":"when: Q3 2026\\nstatus: completed\\nproduct: PulsePay\\ntags: Fintech, Wallets, KYC\\n\\nNaira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa."},
+    {"title":"Extended Pilot with Regional Treasury Partners","description":"when: Q3 2026\\nstatus: completed\\nproduct: PulsePay\\ntags: Fintech, Wallets, KYC\\n\\nProgrammable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa."},
     {"title":"Enterprise B2B Launch","description":"when: Q4 2026\\nstatus: in-progress\\nproduct: PulseAssist\\ntags: AI, B2B, Telecom\\n\\nFirst rollout of support automation to banking, fintech, and telecom partners, with policy-bound agents and live-agent failover."},
     {"title":"Developer API Public Beta","description":"when: Q2 2026\\nstatus: in-progress\\nproduct: PulsePay\\ntags: API, Developer, Fintech\\n\\nThe ENICE Core API opens to verified integration partners, with wallet issuance, ledger, KYC, and Assist endpoints available in a sandbox."},
-    {"title":"Multi-Currency Expansion","description":"when: Q3 2026\\nstatus: planned\\nproduct: PulsePay\\ntags: Fintech, Multi-Currency, Treasury\\n\\nMulti-currency account rails, spending limits set by the business, and treasury operations for the payment platform."},
+    {"title":"Multi-Currency Expansion","description":"when: Q3 2026\\nstatus: planned\\nproduct: PulsePay\\ntags: Fintech, Multi-Currency, Treasury\\n\\nMulti-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform."},
     {"title":"Payment Collection Launch","description":"when: Q1 2027\\nstatus: planned\\nproduct: PulsePay\\ntags: Fintech, Payments, API\\n\\nPulsePay Payment Collection launches: a unified API for businesses to accept and manage customer payments, with real time status updates and webhook notifications."},
     {"title":"Global Digital Asset Exchange Private Beta","description":"when: Q3 2027\\nstatus: planned\\nproduct: PulseX\\ntags: Crypto, Exchange, Global\\n\\nPulseX opens to institutional and qualified retail participants, with support for major digital asset pairs, custody, and compliance reporting."},
     {"title":"Digital Banking Infrastructure Closed Alpha","description":"when: Q4 2027\\nstatus: planned\\nproduct: ePulse\\ntags: Banking, Alpha\\n\\nePulse begins closed alpha with select institutional partners: digital banking core, account management, and statement APIs."},
@@ -12116,7 +12116,7 @@ SET fields = jsonb_set(fields, '{items}', (
                       "icon":"CreditCard",
                       "kicker":"DIGITAL PAYMENTS",
                       "title":"PulsePay",
-                      "description":"A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.",
+                      "description":"A virtual payment platform for modern commerce: instant Naira and USD card issuance, programmable wallets, embedded KYC, and fast peer-to-peer transfers built for businesses and individuals.",
                       "bullets":"Cards: Naira & USD\\nMarket: Nigeria",
                       "url":"/portfolio/pulsepay"
                     }'::jsonb
@@ -12927,6 +12927,96 @@ CREATE INDEX IF NOT EXISTS pulsepay_waitlist_status_idx
   ON pulsepay_waitlist (status);
 CREATE INDEX IF NOT EXISTS pulsepay_waitlist_interests_idx
   ON pulsepay_waitlist USING gin (interests);
+`
+    )
+  },
+  {
+    id: 37,
+    name: "approved_pulsepay_website_copy",
+    sql: (
+      /* sql */
+      `
+-- Apply the approved PulsePay copy after all historical seed migrations have run.
+-- Older migrations are intentionally retained unchanged; this final migration ensures a rebuilt
+-- database ends with the same approved copy as an existing CMS database.
+UPDATE site_sections
+SET fields = jsonb_set(
+      fields,
+      '{subheading}',
+      to_jsonb('A modern financial technology platform that makes everyday payments, money management and financial control easier.'::text)
+    ),
+    updated_at = now()
+WHERE key = 'portfolio.pulsepay';
+
+UPDATE site_sections
+SET fields = jsonb_set(
+      fields,
+      '{items}',
+      '[
+        {"icon":"Send","title":"Instant Transfer and Payments","description":"Send and receive money instantly across Nigerian bank accounts or between PulsePay wallets with zero friction."},
+        {"icon":"Receipt","title":"Bills, Airtime & Utilities","description":"Pay electricity, cable TV, internet, airtime, and data bills in seconds with instant receipts and automated recurring schedules."},
+        {"icon":"CreditCard","title":"Virtual Dollar Cards","description":"Issue virtual USD cards in seconds for seamless international subscriptions, global checkouts, and secure online payments."},
+        {"icon":"PieChart","title":"Money Manager","description":"Track spending, categorize expenses, and monitor your cashflow in real time to stay in complete control of your personal finances."},
+        {"icon":"Vault","title":"Smart Vault","description":"Automate your savings and lock away funds toward specific financial goals while managing your money effortlessly."},
+        {"icon":"Sparkles","title":"Financial AI Assistant","description":"Get personalized financial insights and execute transfers, savings, or bill payments using natural voice and text commands."},
+        {"icon":"ShieldCheck","title":"Financial Security and Protection","description":"Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer."}
+      ]'::jsonb
+    ),
+    updated_at = now()
+WHERE key = 'portfolio.pulsepay.features';
+
+UPDATE site_sections
+SET fields = jsonb_set(
+      fields,
+      '{items}',
+      (
+        SELECT jsonb_agg(
+          CASE WHEN item->>'url' = '/portfolio/pulsepay'
+            THEN jsonb_set(
+              item,
+              '{description}',
+              to_jsonb('A virtual payment platform for modern commerce: instant Naira and USD card issuance, digital wallets and fast peer-to-peer transfers built for businesses and individuals.'::text)
+            )
+            ELSE item
+          END
+          ORDER BY ord
+        )
+        FROM jsonb_array_elements(COALESCE(fields->'items', '[]'::jsonb)) WITH ORDINALITY AS t(item, ord)
+      )
+    ),
+    updated_at = now()
+WHERE key = 'home.portfolio'
+  AND fields->'items' @> '[{"url":"/portfolio/pulsepay"}]'::jsonb;
+
+UPDATE site_sections
+SET fields = replace(
+      replace(
+        replace(
+          fields::text,
+          'Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.',
+          'Digital wallets, instant virtual card issuance, and compliance controls, rolled out to a wider pilot group across West Africa.'
+        ),
+        'Multi-currency wallet rails, programmable spend controls, and embedded treasury operations opening to all businesses.',
+        'Multi-currency wallet rails and treasury operations opening to all businesses.'
+      ),
+      'Multi-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform.',
+      'Multi-currency wallet rails and treasury operations opening to all businesses.'
+    )::jsonb,
+    updated_at = now()
+WHERE key = 'home.roadmap'
+  AND (fields::text LIKE '%Programmable wallets%'
+    OR fields::text LIKE '%programmable spend controls%');
+
+UPDATE site_sections
+SET fields = jsonb_set(
+      fields,
+      '{heading}',
+      to_jsonb('We build technology products. [[Then we operate them.]]'::text)
+    ),
+    updated_at = now()
+WHERE key = 'about.hero'
+  AND replace(replace(fields->>'heading', '[[', ''), ']]', '')
+      LIKE 'We build technology products. Then we operate them. Then we operate them.%';
 `
     )
   }
@@ -15129,7 +15219,7 @@ var DEFAULT_SECTIONS = [
           icon: "CreditCard",
           kicker: "DIGITAL PAYMENTS",
           title: "PulsePay",
-          description: "A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.",
+          description: "A virtual payment platform for modern commerce: instant Naira and USD card issuance, digital wallets and fast peer-to-peer transfers built for businesses and individuals.",
           bullets: "Cards: Naira & USD\nMarket: Nigeria",
           url: "/portfolio/pulsepay"
         },
@@ -15282,7 +15372,7 @@ var DEFAULT_SECTIONS = [
         },
         {
           title: "Extended Pilot with Regional Treasury Partners",
-          description: "when: Q3 2026\nstatus: completed\nproduct: PulsePay\ntags: Fintech, Wallets, KYC\n\nNaira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa."
+          description: "when: Q3 2026\nstatus: completed\nproduct: PulsePay\ntags: Fintech, Wallets, KYC\n\nDigital wallets, instant virtual card issuance, and compliance controls, rolled out to a wider pilot group across West Africa."
         },
         {
           title: "PrideTrade Waitlist and Platform Preview",
@@ -15294,7 +15384,7 @@ var DEFAULT_SECTIONS = [
         },
         {
           title: "Multi-Currency Expansion",
-          description: "when: H1 2027\nstatus: planned\nproduct: PulsePay\ntags: Fintech, Multi-Currency, Treasury\n\nMulti-currency account rails, spending limits set by the business, and treasury operations opening to all businesses."
+          description: "when: H1 2027\nstatus: planned\nproduct: PulsePay\ntags: Fintech, Multi-Currency, Treasury\n\nMulti-currency wallet rails and treasury operations opening to all businesses."
         },
         {
           title: "PrideTrade Public Launch",
@@ -15646,7 +15736,7 @@ var DEFAULT_SECTIONS = [
     fields: {
       eyebrow: "Digital Banking & Financial Platform",
       heading: "PulsePay",
-      subheading: "A complete digital banking platform for everyday money\u2014open instant Naira accounts, send fast transfers, pay bills, spend globally with Naira and USD virtual cards, and manage your money with Fin, your built-in AI financial assistant."
+      subheading: "A modern financial technology platform that makes everyday payments, money management and financial control easier."
     }
   },
   /*
@@ -15691,19 +15781,9 @@ var DEFAULT_SECTIONS = [
       subheading: "PulsePay covers the whole of everyday money: accounts, transfers, cards, bills, protection and a built-in assistant, in one platform.",
       items: [
         {
-          icon: "Landmark",
-          title: "Instant Naira Bank Accounts",
-          description: "Get a dedicated Nigerian bank account in minutes to receive salaries, collect payments, and hold funds securely."
-        },
-        {
           icon: "Send",
-          title: "Fast Transfers & P2P Payments",
-          description: "Send money instantly to any Nigerian bank account or transfer between PulsePay wallets with zero friction."
-        },
-        {
-          icon: "CreditCard",
-          title: "Naira & USD Virtual Cards",
-          description: "Issue Naira and USD virtual cards in seconds for seamless local checkouts, international subscriptions, and global online spend."
+          title: "Instant Transfer and Payments",
+          description: "Send and receive money instantly across Nigerian bank accounts or between PulsePay wallets with zero friction."
         },
         {
           icon: "Receipt",
@@ -15711,14 +15791,29 @@ var DEFAULT_SECTIONS = [
           description: "Pay electricity, cable TV, internet, airtime, and data bills in seconds with instant receipts and automated recurring schedules."
         },
         {
-          icon: "ShieldCheck",
-          title: "Built-in KYC & Fraud Protection",
-          description: "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer."
+          icon: "CreditCard",
+          title: "Virtual Dollar Cards",
+          description: "Issue virtual USD cards in seconds for seamless international subscriptions, global checkouts, and secure online payments."
+        },
+        {
+          icon: "PieChart",
+          title: "Money Manager",
+          description: "Track spending, categorize expenses, and monitor your cashflow in real time to stay in complete control of your personal finances."
+        },
+        {
+          icon: "Vault",
+          title: "Smart Vault",
+          description: "Automate your savings and lock away funds toward specific financial goals while managing your money effortlessly."
         },
         {
           icon: "Sparkles",
-          title: "Fin AI Financial Assistant",
-          description: "Track spending, get smart cashflow insights, and execute transfers or bill payments using natural voice and text commands."
+          title: "Financial AI Assistant",
+          description: "Get personalized financial insights and execute transfers, savings, or bill payments using natural voice and text commands."
+        },
+        {
+          icon: "ShieldCheck",
+          title: "Financial Security and Protection",
+          description: "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer."
         }
       ]
     }
@@ -16159,54 +16254,121 @@ async function applyHomeCopy() {
     ON CONFLICT (key) DO NOTHING
   `;
 }
-var WORDMARK_MARKER = "copy_fixes_pulsepay_wordmark_v1";
-async function applyPulsePayWordmark() {
+var APPROVED_PULSEPAY_COPY_MARKER = "copy_fixes_pulsepay_approved_copy_v1";
+var APPROVED_PULSEPAY_FEATURES = [
+  {
+    icon: "Send",
+    title: "Instant Transfer and Payments",
+    description: "Send and receive money instantly across Nigerian bank accounts or between PulsePay wallets with zero friction."
+  },
+  {
+    icon: "Receipt",
+    title: "Bills, Airtime & Utilities",
+    description: "Pay electricity, cable TV, internet, airtime, and data bills in seconds with instant receipts and automated recurring schedules."
+  },
+  {
+    icon: "CreditCard",
+    title: "Virtual Dollar Cards",
+    description: "Issue virtual USD cards in seconds for seamless international subscriptions, global checkouts, and secure online payments."
+  },
+  {
+    icon: "PieChart",
+    title: "Money Manager",
+    description: "Track spending, categorize expenses, and monitor your cashflow in real time to stay in complete control of your personal finances."
+  },
+  {
+    icon: "Vault",
+    title: "Smart Vault",
+    description: "Automate your savings and lock away funds toward specific financial goals while managing your money effortlessly."
+  },
+  {
+    icon: "Sparkles",
+    title: "Financial AI Assistant",
+    description: "Get personalized financial insights and execute transfers, savings, or bill payments using natural voice and text commands."
+  },
+  {
+    icon: "ShieldCheck",
+    title: "Financial Security and Protection",
+    description: "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer."
+  }
+];
+async function applyApprovedPulsePayCopy() {
   const sql = db();
   const existing = await sql`
-    SELECT key FROM site_settings WHERE key = ${WORDMARK_MARKER}
+    SELECT key FROM site_settings WHERE key = ${APPROVED_PULSEPAY_COPY_MARKER}
   `;
   if (existing.length > 0) return;
   await sql`
     UPDATE site_sections
-       SET fields = jsonb_set(fields, '{heading}', '"Pulse[[Pay]]"'::jsonb)
+       SET fields = jsonb_set(
+         fields,
+         '{subheading}',
+         to_jsonb('A modern financial technology platform that makes everyday payments, money management and financial control easier.'::text)
+       ),
+       updated_at = now()
      WHERE key = 'portfolio.pulsepay'
-       AND fields->>'heading' = 'PulsePay'
   `;
   await sql`
-    INSERT INTO site_settings (key, value) VALUES (${WORDMARK_MARKER}, ${json({ applied: true })})
-    ON CONFLICT (key) DO NOTHING
+    UPDATE site_sections
+       SET fields = jsonb_set(fields, '{items}', ${json(APPROVED_PULSEPAY_FEATURES)}),
+           updated_at = now()
+     WHERE key = 'portfolio.pulsepay.features'
   `;
-}
-var PLAIN_COPY_MARKER = "copy_fixes_plain_pulsepay_copy_v1";
-var PLAIN_COPY_PAIRS = [
-  [
-    "A virtual payment platform for modern commerce: instant Naira and USD card issuance, programmable wallets, embedded KYC, and fast peer-to-peer transfers built for businesses and individuals.",
-    "A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection."
-  ],
-  [
-    "Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.",
-    "Naira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa."
-  ],
-  [
-    "Multi-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform.",
-    "Multi-currency account rails, spending limits set by the business, and treasury operations for the payment platform."
-  ]
-];
-async function applyPlainPulsePayCopy() {
-  const sql = db();
-  const existing = await sql`
-    SELECT key FROM site_settings WHERE key = ${PLAIN_COPY_MARKER}
-  `;
-  if (existing.length > 0) return;
-  for (const [from, to] of PLAIN_COPY_PAIRS) {
-    await sql`
-      UPDATE site_sections
-         SET fields = replace(fields::text, ${from}, ${to})::jsonb
-       WHERE fields::text LIKE ${"%" + from + "%"}
-    `;
-  }
   await sql`
-    INSERT INTO site_settings (key, value) VALUES (${PLAIN_COPY_MARKER}, ${json({ applied: true })})
+    UPDATE site_sections
+       SET fields = jsonb_set(fields, '{items}', (
+         SELECT jsonb_agg(
+           CASE WHEN item->>'url' = '/portfolio/pulsepay'
+             THEN jsonb_set(
+               item,
+               '{description}',
+               to_jsonb('A virtual payment platform for modern commerce: instant Naira and USD card issuance, digital wallets and fast peer-to-peer transfers built for businesses and individuals.'::text)
+             )
+             ELSE item
+           END
+           ORDER BY ord
+         )
+         FROM jsonb_array_elements(COALESCE(fields->'items', '[]'::jsonb)) WITH ORDINALITY AS t(item, ord)
+       )),
+       updated_at = now()
+     WHERE key = 'home.portfolio'
+       AND fields->'items' @> '[{"url":"/portfolio/pulsepay"}]'::jsonb
+  `;
+  await sql`
+    UPDATE site_sections
+       SET fields = replace(
+         replace(
+           replace(
+             fields::text,
+             'Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.',
+             'Digital wallets, instant virtual card issuance, and compliance controls, rolled out to a wider pilot group across West Africa.'
+           ),
+           'Multi-currency wallet rails, programmable spend controls, and embedded treasury operations opening to all businesses.',
+           'Multi-currency wallet rails and treasury operations opening to all businesses.'
+         ),
+         'Multi-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform.',
+         'Multi-currency wallet rails and treasury operations opening to all businesses.'
+       )::jsonb,
+       updated_at = now()
+     WHERE key = 'home.roadmap'
+       AND (fields::text LIKE '%Programmable wallets%'
+         OR fields::text LIKE '%programmable spend controls%')
+  `;
+  await sql`
+    UPDATE site_sections
+       SET fields = jsonb_set(
+         fields,
+         '{heading}',
+         to_jsonb('We build technology products. [[Then we operate them.]]'::text)
+       ),
+       updated_at = now()
+     WHERE key = 'about.hero'
+       AND replace(replace(fields->>'heading', '[[', ''), ']]', '')
+             LIKE 'We build technology products. Then we operate them. Then we operate them.%'
+  `;
+  await sql`
+    INSERT INTO site_settings (key, value)
+    VALUES (${APPROVED_PULSEPAY_COPY_MARKER}, ${json({ applied: true })})
     ON CONFLICT (key) DO NOTHING
   `;
 }
@@ -17222,12 +17384,11 @@ router.add("GET /dashboard", async () => {
   await seedWebsiteDefaults();
   await applyCopyFixes();
   await applyPulsePayCopy();
-  await applyPulsePayWordmark();
-  await applyPlainPulsePayCopy();
   await applyPrideTradeCopy();
   await applyPortfolioCopy();
   await applyHomeCopy();
   await normalizeSectionFields();
+  await applyApprovedPulsePayCopy();
   return dashboardSnapshot();
 });
 router.add("GET /search", async ({ query }) => ({
