@@ -515,7 +515,52 @@ const APPROVED_PULSEPAY_FEATURES = [
   },
 ];
 
+/**
+ * Repairs the duplicated About hero heading independently of the PulsePay copy marker.
+ *
+ * This is deliberately safe to run on every dashboard load: it changes only the known
+ * duplicated legacy heading and leaves any other editor-authored heading untouched.
+ */
+async function applyAboutHeroCopyFix(): Promise<void> {
+  const sql = db();
+
+  await sql`
+    WITH candidate AS (
+      SELECT
+        key,
+        CASE
+          WHEN jsonb_typeof(fields) = 'string' THEN (fields #>> '{}')::jsonb
+          ELSE fields
+        END AS normalized_fields
+      FROM site_sections
+      WHERE key = 'about.hero'
+    ),
+    corrected AS (
+      SELECT
+        key,
+        jsonb_set(
+          normalized_fields,
+          '{heading}',
+          to_jsonb('We build technology products. Then we operate them.'::text)
+        ) AS fields
+      FROM candidate
+      WHERE jsonb_typeof(normalized_fields) = 'object'
+        AND replace(replace(normalized_fields->>'heading', '[[', ''), ']]', '')
+            LIKE 'We build technology products. Then we operate them. Then we operate them.%'
+    )
+    UPDATE site_sections AS section
+       SET fields = corrected.fields,
+           updated_at = now()
+      FROM corrected
+     WHERE section.key = corrected.key
+       AND corrected.fields IS DISTINCT FROM section.fields
+  `;
+}
+
 export async function applyApprovedPulsePayCopy(): Promise<void> {
+  // Run before the PulsePay marker check so About can never be skipped by that marker.
+  await applyAboutHeroCopyFix();
+
   const sql = db();
   const existing = await sql<{ key: string }[]>`
     SELECT key FROM site_settings WHERE key = ${APPROVED_PULSEPAY_COPY_MARKER}
@@ -580,20 +625,6 @@ export async function applyApprovedPulsePayCopy(): Promise<void> {
      WHERE key = 'home.roadmap'
        AND (fields::text LIKE '%Programmable wallets%'
          OR fields::text LIKE '%programmable spend controls%')
-  `;
-
-  // Correct only the duplicated legacy value; leave any deliberately edited heading untouched.
-  await sql`
-    UPDATE site_sections
-       SET fields = jsonb_set(
-         fields,
-         '{heading}',
-         to_jsonb('We build technology products. [[Then we operate them.]]'::text)
-       ),
-       updated_at = now()
-     WHERE key = 'about.hero'
-       AND replace(replace(fields->>'heading', '[[', ''), ']]', '')
-             LIKE 'We build technology products. Then we operate them. Then we operate them.%'
   `;
 
   await sql`

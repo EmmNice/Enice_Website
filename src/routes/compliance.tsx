@@ -50,8 +50,8 @@ export const Route = createFileRoute("/compliance")({
 
                 <ul className="m-0 list-none p-0 space-y-1">
                   <li>Reistration Number: NDPC/DCP/165865</li>
-                  <li>Registration Date: 2 December 2026</li>
-                  <li>Validity: 2 December 2026 - 2 December 2027</li>
+                  {/* <li>Registration Date: 2 December 2026</li>
+                  <li>Validity: 2 December 2026 - 2 December 2027</li> */}
                   <li>Regulatory Authority: Nigeria Data Protection Commission</li>
                 </ul>
                 <p>

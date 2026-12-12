@@ -1128,6 +1128,16 @@
     font-size: 0.625rem;
   }
 
+  .terms-kicker .eyebrow {
+    display: inline-block;
+    gap: 0;
+    text-align: center;
+    letter-spacing: 0.5em !important;
+    word-spacing: normal !important;
+    line-height: 1.35;
+    font-size: 0.625rem;
+  }
+
   .road-map .eyebrow {
     display: inline-block;
     gap: 0;

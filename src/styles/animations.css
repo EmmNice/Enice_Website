@@ -358,6 +358,34 @@
   transform: scale(0.985);
 }
 
+/* Legal documents reveal section-by-section, never as one oversized hidden block. */
+.site .legal-policy-item {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.site .legal-policy-item.motion-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  filter: none;
+}
+.site .legal-policy-item.motion-scroll-reveal.is-motion-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* On phones, legal copy must remain readable even if an observer cannot run. */
+@media (max-width: 767px) {
+  .site .legal-policy-item,
+  .site .legal-policy-item.motion-scroll-reveal,
+  .site .legal-policy-item.motion-scroll-reveal.is-motion-visible {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}
+
 /* Keep long introductions readable on narrow screens. */
 @media (max-width: 640px) {
   .site .motion-character {

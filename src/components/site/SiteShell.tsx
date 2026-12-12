@@ -65,7 +65,7 @@ function usePublicPageMotion() {
 
     const revealTargets = Array.from(
       main.querySelectorAll<HTMLElement>(
-        "section, [data-motion-reveal], main > article, main > div > article",
+        "section:not([data-motion-static]), [data-motion-reveal], main > article, main > div > article",
       ),
     ).filter((element) => !element.contains(heading) && !element.querySelector("section"));
     const cards = Array.from(
@@ -89,7 +89,7 @@ function usePublicPageMotion() {
           observer.unobserve(element);
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -5% 0px" },
+      { threshold: 0, rootMargin: "0px" },
     );
 
     revealTargets.forEach((element) => {
