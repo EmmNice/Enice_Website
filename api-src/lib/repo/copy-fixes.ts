@@ -462,75 +462,174 @@ export async function applyHomeCopy(): Promise<void> {
 }
 
 /**
- * The PulsePay wordmark.
+ * Applies the approved PulsePay website copy to existing CMS rows.
  *
- * The heading carries an emphasis run around "Pay" so the second half takes the product accent.
- * That marker belongs with the text, not with the component, so it lives in the section value and
- * the page simply renders what it is given.
+ * CMS values take precedence over route fallbacks, so changing source defaults alone does not
+ * change a published page. This versioned correction updates the live rows once while preserving
+ * unrelated fields and content edited elsewhere in the Website Manager.
  */
-const WORDMARK_MARKER = "copy_fixes_pulsepay_wordmark_v1";
+const APPROVED_PULSEPAY_COPY_MARKER = "copy_fixes_pulsepay_approved_copy_v1";
 
-export async function applyPulsePayWordmark(): Promise<void> {
+const APPROVED_PULSEPAY_FEATURES = [
+  {
+    icon: "Send",
+    title: "Instant Transfer and Payments",
+    description:
+      "Send and receive money instantly across Nigerian bank accounts or between PulsePay wallets with zero friction.",
+  },
+  {
+    icon: "Receipt",
+    title: "Bills, Airtime & Utilities",
+    description:
+      "Pay electricity, cable TV, internet, airtime, and data bills in seconds with instant receipts and automated recurring schedules.",
+  },
+  {
+    icon: "CreditCard",
+    title: "Virtual Dollar Cards",
+    description:
+      "Issue virtual USD cards in seconds for seamless international subscriptions, global checkouts, and secure online payments.",
+  },
+  {
+    icon: "PieChart",
+    title: "Money Manager",
+    description:
+      "Track spending, categorize expenses, and monitor your cashflow in real time to stay in complete control of your personal finances.",
+  },
+  {
+    icon: "Vault",
+    title: "Smart Vault",
+    description:
+      "Automate your savings and lock away funds toward specific financial goals while managing your money effortlessly.",
+  },
+  {
+    icon: "Sparkles",
+    title: "Financial AI Assistant",
+    description:
+      "Get personalized financial insights and execute transfers, savings, or bill payments using natural voice and text commands.",
+  },
+  {
+    icon: "ShieldCheck",
+    title: "Financial Security and Protection",
+    description:
+      "Tiered identity verification, real-time transaction screening, and dual-control security protecting every account and transfer.",
+  },
+];
+
+/**
+ * Repairs the duplicated About hero heading independently of the PulsePay copy marker.
+ *
+ * This is deliberately safe to run on every dashboard load: it changes only the known
+ * duplicated legacy heading and leaves any other editor-authored heading untouched.
+ */
+async function applyAboutHeroCopyFix(): Promise<void> {
   const sql = db();
 
+  await sql`
+    WITH candidate AS (
+      SELECT
+        key,
+        CASE
+          WHEN jsonb_typeof(fields) = 'string' THEN (fields #>> '{}')::jsonb
+          ELSE fields
+        END AS normalized_fields
+      FROM site_sections
+      WHERE key = 'about.hero'
+    ),
+    corrected AS (
+      SELECT
+        key,
+        jsonb_set(
+          normalized_fields,
+          '{heading}',
+          to_jsonb('We build technology products. Then we operate them.'::text)
+        ) AS fields
+      FROM candidate
+      WHERE jsonb_typeof(normalized_fields) = 'object'
+        AND replace(replace(normalized_fields->>'heading', '[[', ''), ']]', '')
+            LIKE 'We build technology products. Then we operate them. Then we operate them.%'
+    )
+    UPDATE site_sections AS section
+       SET fields = corrected.fields,
+           updated_at = now()
+      FROM corrected
+     WHERE section.key = corrected.key
+       AND corrected.fields IS DISTINCT FROM section.fields
+  `;
+}
+
+export async function applyApprovedPulsePayCopy(): Promise<void> {
+  // Run before the PulsePay marker check so About can never be skipped by that marker.
+  await applyAboutHeroCopyFix();
+
+  const sql = db();
   const existing = await sql<{ key: string }[]>`
-    SELECT key FROM site_settings WHERE key = ${WORDMARK_MARKER}
+    SELECT key FROM site_settings WHERE key = ${APPROVED_PULSEPAY_COPY_MARKER}
   `;
   if (existing.length > 0) return;
 
   await sql`
     UPDATE site_sections
-       SET fields = jsonb_set(fields, '{heading}', '"Pulse[[Pay]]"'::jsonb)
+       SET fields = jsonb_set(
+         fields,
+         '{subheading}',
+         to_jsonb('A modern financial technology platform that makes everyday payments, money management and financial control easier.'::text)
+       ),
+       updated_at = now()
      WHERE key = 'portfolio.pulsepay'
-       AND fields->>'heading' = 'PulsePay'
   `;
 
   await sql`
-    INSERT INTO site_settings (key, value) VALUES (${WORDMARK_MARKER}, ${json({ applied: true })})
-    ON CONFLICT (key) DO NOTHING
+    UPDATE site_sections
+       SET fields = jsonb_set(fields, '{items}', ${json(APPROVED_PULSEPAY_FEATURES)}),
+           updated_at = now()
+     WHERE key = 'portfolio.pulsepay.features'
   `;
-}
-
-/**
- * The homepage still described PulsePay in the language of the old product: programmable wallets,
- * embedded KYC, programmable spend controls. The cards and the roadmap now say what the platform
- * actually does, matching the seeded copy.
- */
-const PLAIN_COPY_MARKER = "copy_fixes_plain_pulsepay_copy_v1";
-
-const PLAIN_COPY_PAIRS: [string, string][] = [
-  [
-    "A virtual payment platform for modern commerce: instant Naira and USD card issuance, programmable wallets, embedded KYC, and fast peer-to-peer transfers built for businesses and individuals.",
-    "A digital banking platform for everyday money: instant Naira accounts, Naira and USD virtual cards, fast transfers and bill payments, with built-in identity checks and fraud protection.",
-  ],
-  [
-    "Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.",
-    "Naira accounts, instant virtual card issuance and built-in compliance controls, rolled out to a wider pilot group across West Africa.",
-  ],
-  [
-    "Multi-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform.",
-    "Multi-currency account rails, spending limits set by the business, and treasury operations for the payment platform.",
-  ],
-];
-
-export async function applyPlainPulsePayCopy(): Promise<void> {
-  const sql = db();
-
-  const existing = await sql<{ key: string }[]>`
-    SELECT key FROM site_settings WHERE key = ${PLAIN_COPY_MARKER}
-  `;
-  if (existing.length > 0) return;
-
-  for (const [from, to] of PLAIN_COPY_PAIRS) {
-    await sql`
-      UPDATE site_sections
-         SET fields = replace(fields::text, ${from}, ${to})::jsonb
-       WHERE fields::text LIKE ${"%" + from + "%"}
-    `;
-  }
 
   await sql`
-    INSERT INTO site_settings (key, value) VALUES (${PLAIN_COPY_MARKER}, ${json({ applied: true })})
+    UPDATE site_sections
+       SET fields = jsonb_set(fields, '{items}', (
+         SELECT jsonb_agg(
+           CASE WHEN item->>'url' = '/portfolio/pulsepay'
+             THEN jsonb_set(
+               item,
+               '{description}',
+               to_jsonb('A virtual payment platform for modern commerce: instant Naira and USD card issuance, digital wallets and fast peer-to-peer transfers built for businesses and individuals.'::text)
+             )
+             ELSE item
+           END
+           ORDER BY ord
+         )
+         FROM jsonb_array_elements(COALESCE(fields->'items', '[]'::jsonb)) WITH ORDINALITY AS t(item, ord)
+       )),
+       updated_at = now()
+     WHERE key = 'home.portfolio'
+       AND fields->'items' @> '[{"url":"/portfolio/pulsepay"}]'::jsonb
+  `;
+
+  await sql`
+    UPDATE site_sections
+       SET fields = replace(
+         replace(
+           replace(
+             fields::text,
+             'Programmable wallets, instant virtual card issuance, and embedded compliance controls, rolled out to a wider pilot group across West Africa.',
+             'Digital wallets, instant virtual card issuance, and compliance controls, rolled out to a wider pilot group across West Africa.'
+           ),
+           'Multi-currency wallet rails, programmable spend controls, and embedded treasury operations opening to all businesses.',
+           'Multi-currency wallet rails and treasury operations opening to all businesses.'
+         ),
+         'Multi-currency wallet rails, programmable spend controls, and embedded treasury operations for the payment platform.',
+         'Multi-currency wallet rails and treasury operations opening to all businesses.'
+       )::jsonb,
+       updated_at = now()
+     WHERE key = 'home.roadmap'
+       AND (fields::text LIKE '%Programmable wallets%'
+         OR fields::text LIKE '%programmable spend controls%')
+  `;
+
+  await sql`
+    INSERT INTO site_settings (key, value)
+    VALUES (${APPROVED_PULSEPAY_COPY_MARKER}, ${json({ applied: true })})
     ON CONFLICT (key) DO NOTHING
   `;
 }
