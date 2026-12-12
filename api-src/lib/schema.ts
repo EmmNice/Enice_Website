@@ -3049,48 +3049,6 @@ WHERE key = 'about.hero'
       LIKE 'We build technology products. Then we operate them. Then we operate them.%';
 `,
   },
-
-  {
-    id: 38,
-    name: "repair_duplicated_about_hero_heading",
-    sql: /* sql */ `
--- Repair only the known duplicated About hero heading. Handle both normal JSON objects
--- and legacy rows where fields was stored as a JSON string containing an object.
-WITH candidates AS (
-  SELECT
-    key,
-    CASE
-      WHEN jsonb_typeof(fields) = 'string' THEN (fields #>> '{}')::jsonb
-      ELSE fields
-    END AS normalized_fields
-  FROM site_sections
-  WHERE key = 'about.hero'
-),
-corrected AS (
-  SELECT
-    key,
-    CASE
-      WHEN jsonb_typeof(normalized_fields) = 'object'
-       AND replace(replace(normalized_fields->>'heading', '[[', ''), ']]', '')
-           LIKE 'We build technology products. Then we operate them. Then we operate them.%'
-      THEN jsonb_set(
-        normalized_fields,
-        '{heading}',
-        to_jsonb('We build technology products. Then we operate them.'::text)
-      )
-      ELSE normalized_fields
-    END AS fields
-  FROM candidates
-)
-UPDATE site_sections AS section
-SET fields = corrected.fields,
-    updated_at = now()
-FROM corrected
-WHERE section.key = corrected.key
-  AND corrected.fields IS DISTINCT FROM section.fields;
-`,
-  },
-
 ];
 
 /** Bookkeeping table, created before any migration runs. */
