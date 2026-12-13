@@ -45,12 +45,6 @@ function FacebookIcon({ className }: { className?: string }) {
   );
 }
 
-/**
- * Four columns, mirroring the header's grouping.
- *
- * Legal was previously mixed in with the company links, which put the privacy policy at the same
- * visual weight as the About page. Splitting it also gets the column counts even.
- */
 const FOOTER_COLS = [
   {
     heading: "Products",
@@ -88,7 +82,6 @@ const FOOTER_COLS = [
   },
 ];
 
-/** Shown until the CMS footer settings resolve, and if they never do. */
 const DEFAULT_TAGLINE =
   "ENICE builds and runs payment and digital asset infrastructure for businesses across Africa.";
 
@@ -99,7 +92,6 @@ const ICONS: Record<string, typeof XIcon> = {
   Facebook: FacebookIcon,
 };
 
-// URLs come from SOCIAL_PROFILES so the footer and the Organization `sameAs` cannot disagree.
 const SOCIAL_LINKS = SOCIAL_PROFILES.map((p) => ({
   href: p.href,
   label: p.label,
@@ -109,12 +101,6 @@ const SOCIAL_LINKS = SOCIAL_PROFILES.map((p) => ({
 export function SiteFooter() {
   const year = new Date().getFullYear();
 
-  /*
-   * Columns, tagline, copyright and the socials toggle come from Website → Footer when the CMS
-   * answers, and from the built-ins until it does. Those admin screens had been editable since the
-   * CMS shipped while this component rendered its own constants, so a footer edit did nothing.
-   * A column with no usable links is dropped rather than rendered as a bare heading.
-   */
   const { footer } = useSiteChrome();
 
   const columns =
@@ -132,8 +118,6 @@ export function SiteFooter() {
 
   return (
     <footer className="relative overflow-hidden border-t border-border bg-background">
-      {/* The footer is the one place the ambient blue light sits low in the frame, which closes
-          the page rather than leaving it to end on a flat edge. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-64"
@@ -145,7 +129,6 @@ export function SiteFooter() {
 
       <div className="page-shell relative py-12 sm:py-14">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.6fr_repeat(4,1fr)] lg:gap-8">
-          {/* Brand column */}
           <div className="col-span-2 lg:col-span-1 lg:max-w-xs">
             <Logo />
             <p className="mt-5 text-[13px] leading-relaxed text-bone-soft">{tagline}</p>
@@ -191,7 +174,6 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* Navigation columns */}
           {cols.map((col) => (
             <nav key={col.heading} aria-labelledby={`footer-${col.heading}`}>
               <h2 id={`footer-${col.heading}`} className="eyebrow eyebrow-muted">
@@ -214,12 +196,6 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/*
-       * Regulatory marks. Fixed in the component rather than exposed through the CMS footer
-       * settings: these are evidence of registration, so they should not disappear because
-       * someone edited the footer, and they need the light plate to stay legible on the dark
-       * background. Both link to the register that issued them.
-       */}
       <div className="page-shell relative pb-8">
         <div className="flex items-center border-t border-border pt-6">
           <ul className="flex flex-wrap items-center gap-3">
@@ -236,7 +212,7 @@ export function SiteFooter() {
                   width={222}
                   height={72}
                   loading="lazy"
-                  className="h-5 w-auto"
+                  className="h-6 w-auto"
                 />
               </a>
             </li>
@@ -245,7 +221,7 @@ export function SiteFooter() {
                 href="https://ndpc.gov.ng"
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center rounded-sm bg-white/92 px-2 py-1.5 opacity-85 transition-opacity hover:opacity-100"
+                className="inline-flex items-center rounded-sm bg-white/92 px-2.5 py-1.5 opacity-85 transition-opacity hover:opacity-100"
               >
                 <img
                   src="/brand/ndpc.png"
@@ -270,7 +246,7 @@ export function SiteFooter() {
                   width={190}
                   height={72}
                   loading="lazy"
-                  className="h-5 w-auto"
+                  className="h-6 w-auto"
                 />
               </a>
             </li>
@@ -278,7 +254,6 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* Bottom bar. */}
       <div className="relative border-t border-border">
         <div className="page-shell safe-bottom flex flex-col items-start justify-between gap-3 pb-10 pt-5 sm:flex-row sm:items-center sm:pb-5">
           <p className="type-meta">{copyright}</p>
