@@ -1,3 +1,4 @@
+
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "@/lib/site";
 import {
@@ -46,7 +47,34 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-// ─── Page content ─────────────────────────────────────────────────────────────
+// Page content 
+
+/**
+ * Corrects the one known duplicated About hero heading.
+ *
+ * The CMS remains the source of the heading. This only changes the exact duplicated
+ * sentence and leaves other CMS heading edits untouched.
+ */
+const APPROVED_ABOUT_HEADING =
+  "We build technology products. Then we operate them.";
+
+const DUPLICATED_ABOUT_HEADING =
+  "We build technology products. Then we operate them. Then we operate them.";
+
+function normalizeAboutHeroHeading(heading: string): string {
+  const plainHeading = heading.replace(/\[\[|\]\]/g, "").trim();
+
+  if (plainHeading !== DUPLICATED_ABOUT_HEADING) {
+    return heading;
+  }
+
+  // Keep the existing highlighted phrase if the CMS heading uses it.
+  if (heading.includes("[[Then we operate them.]]")) {
+    return "We build technology products. [[Then we operate them.]]";
+  }
+
+  return APPROVED_ABOUT_HEADING;
+}
 
 /** The band number, at the one size and weight every band uses. */
 function BandNumber({ children }: { children: string }) {
@@ -57,7 +85,7 @@ function BandNumber({ children }: { children: string }) {
   );
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// Component 
 
 /**
  * One of the About page's numbered prose bands.
@@ -192,7 +220,7 @@ function AboutPage() {
 
   return (
     <SiteShell>
-      {/* ── 1. HERO ───────────────────────────────────────────────────────── */}
+      {/* 1. HERO */}
       <Section
         spacing="loose"
         container="narrow"
@@ -211,10 +239,12 @@ function AboutPage() {
           level={1}
           id="about-heading"
           eyebrow={fieldText(hero, "eyebrow", "About ENICE Group")}
-          heading={fieldText(
-            hero,
-            "heading",
-            "We build technology products. Then we operate them.",
+          heading={normalizeAboutHeroHeading(
+            fieldText(
+              hero,
+              "heading",
+              "We build technology products. Then we operate them.",
+            ),
           )}
           className="max-w-5xl"
           leadClassName="max-w-4xl"
@@ -226,7 +256,7 @@ function AboutPage() {
         />
       </Section>
 
-      {/* ── 1. WHAT THE NAME STANDS FOR ───────────────────────────────────── */}
+      {/* 1. WHAT THE NAME STANDS FOR */}
       <Section container="narrow" divider aria-labelledby="about-acronym-heading">
         <Reveal>
           <div className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
@@ -280,7 +310,7 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* ── 2. OUR STORY ──────────────────────────────────────────────────── */}
+      {/* 2. OUR STORY */}
       <Section container="narrow" divider aria-labelledby="about-story-heading">
         <Reveal>
           <ProseBand
@@ -297,7 +327,7 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* ── 3. OUR MISSION ────────────────────────────────────────────────── */}
+      {/* 3. OUR MISSION */}
       <Section container="narrow" divider aria-labelledby="about-mission-heading">
         <Reveal>
           <ProseBand
@@ -314,7 +344,7 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* ── 4. WHAT WE BUILD ──────────────────────────────────────────────── */}
+      {/*  4. WHAT WE BUILD */}
       <Section
         container="narrow"
         tone="recessed"
@@ -361,7 +391,7 @@ function AboutPage() {
         </HairlineGrid>
       </Section>
 
-      {/* ── 5. LEADERSHIP ─────────────────────────────────────────────────── */}
+      {/* 5. LEADERSHIP */}
       <Section
         id="leadership"
         className="scroll-mt-24"
@@ -435,7 +465,7 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* ── 6. OUR PRINCIPLES ─────────────────────────────────────────────── */}
+      {/* 6. OUR PRINCIPLES */}
       <Section container="narrow" divider aria-labelledby="about-principles-heading">
         <Reveal>
           <div className="max-w-4xl">
@@ -478,7 +508,7 @@ function AboutPage() {
         </div>
       </Section>
 
-      {/* ── 7. LOOKING AHEAD ──────────────────────────────────────────────── */}
+      {/* 7. LOOKING AHEAD */}
       <Section container="narrow" divider glow="center" aria-labelledby="about-outlook-heading">
         <Reveal>
           <ProseBand
