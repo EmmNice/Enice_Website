@@ -216,7 +216,7 @@ export function SiteFooter() {
 
       {/*
        * Regulatory marks. Fixed in the component rather than exposed through the CMS footer
-       * settings: these two are evidence of registration, so they should not disappear because
+       * settings: these are evidence of registration, so they should not disappear because
        * someone edited the footer, and they need the light plate to stay legible on the dark
        * background. Both link to the register that issued them.
        */}
@@ -254,6 +254,23 @@ export function SiteFooter() {
                   height={72}
                   loading="lazy"
                   className="h-6 w-auto"
+                />
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://scuml.efcc.gov.ng"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center rounded-sm bg-white/92 px-2.5 py-1.5 opacity-85 transition-opacity hover:opacity-100"
+              >
+                <img
+                  src="/brand/scuml.png"
+                  alt="Special Control Unit Against Money Laundering"
+                  width={190}
+                  height={72}
+                  loading="lazy"
+                  className="h-5 w-auto"
                 />
               </a>
             </li>
