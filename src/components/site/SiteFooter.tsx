@@ -221,8 +221,7 @@ export function SiteFooter() {
        * background. Both link to the register that issued them.
        */}
       <div className="page-shell relative pb-8">
-        <div className="flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <span className="eyebrow eyebrow-muted">Registered and regulated in Nigeria</span>
+        <div className="flex items-center border-t border-border pt-6">
           <ul className="flex flex-wrap items-center gap-3">
             <li>
               <a
