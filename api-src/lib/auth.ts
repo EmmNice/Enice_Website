@@ -1,28 +1,3 @@
-/**
- * Session authentication and authorisation for the ENICE Website Manager.
- *
- * ## Why cookies rather than a bearer token
- *
- * The previous admin page kept a shared password in `sessionStorage` and sent it as a custom
- * header on every request. That works, but anything reachable from JavaScript is readable by
- * any script that manages to run on the page. Sessions here are `HttpOnly` cookies, so a
- * successful XSS cannot exfiltrate the credential, it can only act while the page is open.
- *
- * The cookie is `SameSite=Strict`, which is the primary CSRF defence: a cross-site request
- * simply does not carry it. On top of that, every mutating request must present a
- * session-bound CSRF token in a header (see `crypto.ts`), which a cross-origin page cannot
- * read or forge.
- *
- * ## Two-factor flow
- *
- * A session exists from the moment the password is verified, but with `mfa_satisfied = false`.
- * In that state it can reach only the endpoints that complete the second factor. Holding the
- * partial state server-side means the client cannot skip the step by omitting a flag, and it
- * gives the TOTP submission something to rate-limit against.
- *
- *   password ok ──▶ session (mfa_satisfied = false) ──▶ TOTP or recovery code ──▶ full access
- */
-
 import type { AdminRole, Permission } from "../../src/lib/cms/permissions";
 import { ADMIN_ROLES, can, ROLE_META } from "../../src/lib/cms/permissions";
 import { clientIp, header, type ApiRequest, type ApiResponse } from "./http";
@@ -40,39 +15,23 @@ import {
   type StoredRecoveryCode,
 } from "./crypto";
 
-// ─── Configuration ───────────────────────────────────────────────────────────
-
 export const SESSION_COOKIE = "enice_admin_session";
 export const CSRF_COOKIE = "enice_admin_csrf";
 export const CSRF_HEADER = "x-enice-csrf";
 
-/**
- * Idle timeout. A session is extended on each authenticated request, so this is how long an
- * unattended tab stays usable rather than a hard cap on a working day.
- */
 const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 
-/**
- * Absolute lifetime. Independent of activity, so a stolen cookie cannot be kept alive
- * indefinitely by a script that simply keeps polling.
- */
 const SESSION_ABSOLUTE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Failed passwords before the account itself locks, independent of source address. */
 const MAX_FAILED_ATTEMPTS = 8;
 const ACCOUNT_LOCK_MS = 15 * 60 * 1000;
 
-/** Per-address ceiling, so one attacker cannot spray many accounts from one host. */
 const IP_ATTEMPT_MAX = 20;
 const IP_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
-/** Attempts at the second factor, counted separately from the password stage. */
 const MFA_ATTEMPT_MAX = 10;
 const MFA_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-/** The authenticated administrator, as every handler sees them. */
 export interface AdminIdentity {
   id: string;
   email: string;
@@ -84,7 +43,6 @@ export interface AdminIdentity {
   mustChangePassword: boolean;
   lastLoginAt: string | null;
   sessionId: string;
-  /** False between the password and second-factor stages. */
   mfaSatisfied: boolean;
 }
 
@@ -106,7 +64,6 @@ interface AdminUserRow {
   last_login_at: Date | null;
 }
 
-/** Why an authentication attempt did not produce a usable session. */
 export type AuthFailure =
   | { kind: "invalid_credentials" }
   | { kind: "account_locked"; retryAfterSeconds: number }
@@ -120,9 +77,6 @@ export type AuthResult =
   | { ok: true; identity: AdminIdentity; sessionToken: string; csrfToken: string }
   | { ok: false; failure: AuthFailure };
 
-// ─── Cookies ─────────────────────────────────────────────────────────────────
-
-/** Parses a `Cookie` header into a map. Values are percent-decoded. */
 export function parseCookies(req: ApiRequest): Record<string, string> {
   const raw = header(req, "cookie");
   if (!raw) return {};
@@ -142,13 +96,6 @@ export function parseCookies(req: ApiRequest): Record<string, string> {
   return cookies;
 }
 
-/**
- * Whether to mark cookies `Secure`.
- *
- * Always true in production. Local development over plain HTTP has to omit it, or the browser
- * discards the cookie and login silently fails, a confusing enough failure to be worth the
- * explicit environment check.
- */
 function secureCookiesRequired(): boolean {
   if (process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview") return true;
   return process.env.NODE_ENV === "production";
@@ -162,7 +109,6 @@ function serializeCookie(
   const parts = [`${name}=${encodeURIComponent(value)}`, "Path=/", "SameSite=Strict"];
   if (options.httpOnly !== false) parts.push("HttpOnly");
   if (secureCookiesRequired()) parts.push("Secure");
-  // maxAge 0 with an epoch expiry is the reliable way to delete a cookie across browsers.
   if (options.maxAgeSeconds === 0) {
     parts.push("Max-Age=0", "Expires=Thu, 01 Jan 1970 00:00:00 GMT");
   } else if (options.maxAgeSeconds !== undefined) {
@@ -171,13 +117,6 @@ function serializeCookie(
   return parts.join("; ");
 }
 
-/**
- * Issues the session and CSRF cookies.
- *
- * The CSRF cookie is deliberately *not* `HttpOnly`: the admin panel has to read it to echo the
- * value back in a request header, which is the entire mechanism of a double-submit check. It
- * carries no authority on its own, without the `HttpOnly` session cookie it is inert.
- */
 export function setAuthCookies(
   res: ApiResponse,
   sessionToken: string,
@@ -197,9 +136,6 @@ export function clearAuthCookies(res: ApiResponse): void {
   ]);
 }
 
-// ─── Row mapping ─────────────────────────────────────────────────────────────
-
-/** Coerces a stored role string, defaulting to the least privileged role. */
 function toRole(value: string): AdminRole {
   return (ADMIN_ROLES as readonly string[]).includes(value) ? (value as AdminRole) : "editor";
 }
@@ -226,19 +162,6 @@ const USER_COLUMNS = `
   failed_attempts, locked_until, last_login_at
 `;
 
-// ─── Bootstrap ───────────────────────────────────────────────────────────────
-
-/**
- * Creates the first owner from the environment when the administrator table is empty.
- *
- * Without this there is a chicken-and-egg problem: the panel has no public registration by
- * design, so a fresh deployment would have no way in. Doing it from environment variables keeps
- * the credential out of the repository and out of any HTTP endpoint, there is no unauthenticated
- * "setup" route to find and race.
- *
- * The insert is conditional on the table still being empty (`WHERE NOT EXISTS`), so two cold
- * starts cannot both create an owner, and it never runs again once any account exists.
- */
 export async function ensureBootstrapOwner(): Promise<void> {
   const email = process.env.CMS_OWNER_EMAIL?.trim().toLowerCase();
   const password = process.env.CMS_OWNER_PASSWORD;
@@ -260,24 +183,6 @@ export async function ensureBootstrapOwner(): Promise<void> {
   console.log(`[cms] bootstrapped owner account for ${email}`);
 }
 
-// ─── Password authentication ─────────────────────────────────────────────────
-
-/**
- * Verifies an email and password, returning either a session or a typed failure.
- *
- * Three properties worth noting:
- *
- * 1. **A missing account still costs a hash.** Returning early would make "no such user"
- *    measurably faster than "wrong password", which enumerates valid administrator emails.
- *    A dummy verification keeps the two paths comparable.
- *
- * 2. **Failures are counted in two places**, per account and per source address, because
- *    either one alone is bypassable. Per-account alone lets an attacker spread guesses across
- *    many accounts; per-address alone is defeated by a botnet.
- *
- * 3. **`invalid_credentials` is returned for every credential problem**, including a locked or
- *    unknown account, so the response cannot be used to probe which emails exist.
- */
 export async function authenticateWithPassword(
   req: ApiRequest,
   email: unknown,
@@ -308,7 +213,6 @@ export async function authenticateWithPassword(
   const user = rows[0];
 
   if (!user) {
-    // Constant-ish work for an unknown account. The hash is discarded; only its cost matters.
     await verifyPassword(password, await dummyHash());
     return { ok: false, failure: { kind: "invalid_credentials" } };
   }
@@ -332,7 +236,6 @@ export async function authenticateWithPassword(
     return { ok: false, failure: { kind: "invalid_credentials" } };
   }
 
-  // Success clears both counters so a user who mistyped twice is not penalised afterwards.
   await sql`
     UPDATE admin_users
     SET failed_attempts = 0, locked_until = NULL, last_login_at = now(), last_login_ip = ${ip},
@@ -345,7 +248,6 @@ export async function authenticateWithPassword(
   const { token, csrf } = await createSession(user.id, req, !mfaRequired);
 
   if (mfaRequired) {
-    // The session exists but is inert until the second factor succeeds.
     return { ok: false, failure: { kind: "mfa_required", sessionToken: token, csrfToken: csrf } };
   }
 
@@ -353,19 +255,12 @@ export async function authenticateWithPassword(
   return { ok: true, identity, sessionToken: token, csrfToken: csrf };
 }
 
-/**
- * A throwaway hash for the unknown-account path.
- *
- * Computed once per instance and reused: generating a fresh one per attempt would double the
- * cost of the very path an attacker floods.
- */
 let cachedDummyHash: string | null = null;
 async function dummyHash(): Promise<string> {
   if (!cachedDummyHash) cachedDummyHash = await hashPassword(randomToken(16));
   return cachedDummyHash;
 }
 
-/** Increments the failure counter and locks the account once the threshold is reached. */
 async function recordFailedAttempt(sql: Sql, user: AdminUserRow): Promise<void> {
   const attempts = user.failed_attempts + 1;
   const shouldLock = attempts >= MAX_FAILED_ATTEMPTS;
@@ -378,14 +273,6 @@ async function recordFailedAttempt(sql: Sql, user: AdminUserRow): Promise<void> 
   `;
 }
 
-// ─── Second factor ───────────────────────────────────────────────────────────
-
-/**
- * Completes a half-authenticated session with a TOTP code or a recovery code.
- *
- * The session token is the only thing identifying the account at this stage, so a caller cannot
- * complete the second factor for an account they have not already proved a password for.
- */
 export async function completeMfa(
   req: ApiRequest,
   sessionToken: string,
@@ -428,8 +315,6 @@ export async function completeMfa(
   const secret = decryptSecret(user.totp_secret);
   let accepted = secret ? verifyTotp(secret, submitted) : false;
 
-  // Fall back to a recovery code. This also covers the case where `CMS_SECRET` was rotated
-  // and the TOTP secret can no longer be decrypted, the administrator is not locked out.
   if (!accepted && submitted.replace(/[^A-Za-z0-9]/g, "").length >= 12) {
     const stored = Array.isArray(user.recovery_codes) ? user.recovery_codes : [];
     const result = consumeRecoveryCode(stored, submitted);
@@ -467,9 +352,6 @@ export async function completeMfa(
   };
 }
 
-// ─── Sessions ────────────────────────────────────────────────────────────────
-
-/** Creates a session row and returns the raw token, which is never stored. */
 export async function createSession(
   userId: string,
   req: ApiRequest,
@@ -492,20 +374,10 @@ export async function createSession(
   return { token, csrf: issueCsrfToken(sessionId), sessionId };
 }
 
-/** A resolved session together with the administrator it belongs to. */
 export interface ResolvedSession {
   identity: AdminIdentity;
 }
 
-/**
- * Resolves the session cookie into an identity, or null.
- *
- * Every condition that should invalidate a session is expressed in the query, revoked,
- * expired, past its absolute lifetime, or belonging to a suspended account, so there is no
- * ordering of checks in application code that could accidentally admit a stale session.
- *
- * `last_seen_at` and `expires_at` are extended on each call, giving the sliding idle timeout.
- */
 export async function resolveSession(req: ApiRequest): Promise<ResolvedSession | null> {
   const token = parseCookies(req)[SESSION_COOKIE];
   if (!token) return null;
@@ -539,17 +411,10 @@ export async function resolveSession(req: ApiRequest): Promise<ResolvedSession |
   return { identity: toIdentity(row, row.session_id, row.mfa_satisfied) };
 }
 
-/** Revokes one session, an ordinary sign-out. */
 export async function revokeSession(sessionId: string): Promise<void> {
   await db()`UPDATE admin_sessions SET revoked_at = now() WHERE id = ${sessionId}`;
 }
 
-/**
- * Revokes every session for an account: "sign out of all devices".
- *
- * Also used when a password changes or an administrator is suspended, so a credential change
- * takes effect immediately rather than whenever existing sessions happen to expire.
- */
 export async function revokeAllSessions(userId: string, exceptSessionId?: string): Promise<number> {
   const sql = db();
   const rows = await sql<{ id: string }[]>`
@@ -563,7 +428,6 @@ export async function revokeAllSessions(userId: string, exceptSessionId?: string
   return rows.length;
 }
 
-/** Active sessions for the account settings screen. */
 export async function listSessions(userId: string) {
   const rows = await db()<
     {
@@ -590,9 +454,6 @@ export async function listSessions(userId: string) {
   }));
 }
 
-// ─── Guards ──────────────────────────────────────────────────────────────────
-
-/** Raised by the guards below and translated into an HTTP response by the router. */
 export class AuthError extends Error {
   constructor(
     readonly statusCode: number,
@@ -604,13 +465,6 @@ export class AuthError extends Error {
   }
 }
 
-/**
- * Requires a fully authenticated session.
- *
- * A session that has passed the password stage but not the second factor is rejected with a
- * distinct code, so the admin panel can show the 2FA prompt instead of bouncing to the login
- * form and discarding the partial progress.
- */
 export function requireFullSession(session: ResolvedSession | null): AdminIdentity {
   if (!session) throw new AuthError(401, "Sign in to continue.", "unauthenticated");
   if (!session.identity.mfaSatisfied) {
@@ -619,7 +473,6 @@ export function requireFullSession(session: ResolvedSession | null): AdminIdenti
   return session.identity;
 }
 
-/** Requires a capability, naming the missing grant so the failure is diagnosable. */
 export function requirePermission(identity: AdminIdentity, permission: Permission): void {
   if (!can(identity.role, permission)) {
     throw new AuthError(
@@ -630,14 +483,6 @@ export function requirePermission(identity: AdminIdentity, permission: Permissio
   }
 }
 
-/**
- * Verifies the CSRF token on a state-changing request.
- *
- * Checks the header against the session id rather than against the cookie value. A plain
- * double-submit comparison trusts that the attacker cannot write the cookie, which is not true
- * for a subdomain-scoped injection; binding the token to the session id with an HMAC removes
- * that assumption.
- */
 export function requireCsrf(req: ApiRequest, identity: AdminIdentity): void {
   const method = (req.method ?? "GET").toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
@@ -648,13 +493,6 @@ export function requireCsrf(req: ApiRequest, identity: AdminIdentity): void {
   }
 }
 
-/**
- * Rejects cross-origin requests outright.
- *
- * Defence in depth behind `SameSite=Strict` and the CSRF token. The admin panel is same-origin
- * by construction, so anything arriving with a foreign `Origin` is either a misconfiguration
- * or an attack; there is no legitimate caller to break.
- */
 export function requireSameOrigin(req: ApiRequest): void {
   const method = (req.method ?? "GET").toUpperCase();
   if (method === "GET" || method === "HEAD") return;

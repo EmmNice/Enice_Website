@@ -42,42 +42,15 @@ export const Route = createFileRoute("/portfolio/")({
   component: PortfolioIndexPage,
 });
 
-// ─── Decorative mock data ─────────────────────────────────────────────────────
-//
-// Everything below feeds a product *illustration*, not a live reading. The visuals are
-// `aria-hidden` and contain nothing focusable, so they are decoration to a screen reader and to
-// the keyboard, which is the only honest way to show a simulated interface on a marketing page.
-
-/**
- * Decorative market rows for the PrideTrade illustration. Symbols only, no prices, no percentages.
- * PrideTrade is unlaunched, so a number beside a ticker would be an invented quotation.
- */
 const MARKET_ROWS = [
   { symbol: "BTC", name: "Bitcoin", width: "w-[72%]" },
   { symbol: "ETH", name: "Ethereum", width: "w-[58%]" },
   { symbol: "USDT", name: "Tether", width: "w-[44%]" },
 ];
 
-/**
- * The payment-card mock, retoned onto the surface ramp.
- *
- * Was `linear-gradient(135deg, #1a2e6b …)`, the old navy brand colour, which is the one thing
- * that has to go. Built from the shared surface constants rather than fresh hex literals so the
- * card cannot drift away from the panels it sits beside.
- */
 const CARD_FACE = `linear-gradient(135deg, ${SURFACE_3} 0%, ${SURFACE_2} 55%, ${SURFACE_1} 100%)`;
 const CARD_BEHIND = `linear-gradient(135deg, ${SURFACE_2} 0%, ${SURFACE_1} 100%)`;
 
-// ─── Lifecycle labelling ──────────────────────────────────────────────────────
-
-/**
- * Product lifecycle, read from the shared registry in `navigation.ts`.
- *
- * Each card used to carry its own hardcoded pill, "Operational", "Planned", "In Development" ,
- * maintained by hand in five places, so the header, the homepage and this page could and did
- * disagree. The stage now comes from the one list that defines it. Lifecycle is factual and can
- * be stated; platform *health* is asserted only by `/status`, which actually checks it.
- */
 const STAGE_LABEL = { available: "Available", building: "In development" } as const;
 
 function stageOf(to: string): keyof typeof STAGE_LABEL {
@@ -89,9 +62,6 @@ function LifecycleTag({ to }: { to: string }) {
   return <Tag tone={stage === "available" ? "positive" : "accent"}>{STAGE_LABEL[stage]}</Tag>;
 }
 
-// ─── Card shell ───────────────────────────────────────────────────────────────
-
-/** A consistent enterprise preview frame for every product illustration. */
 function CardVisual({
   label,
   className,
@@ -157,15 +127,11 @@ function ProductCard({
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
 function PortfolioIndexPage() {
-  // Page header, editable through the `portfolio.index` section.
   const header = useSectionFields("portfolio.index");
 
   return (
     <SiteShell>
-      {/* ═══ PAGE HEADER ════════════════════════════════════════════════════ */}
       <Section
         spacing="loose"
         container="narrow"
@@ -187,10 +153,6 @@ function PortfolioIndexPage() {
         />
       </Section>
 
-      {/* ═══ ACTIVE PRODUCTS ════════════════════════════════════════════════ */}
-      {/* The eyebrow was a pill with an animated pinging dot. A pulsing live indicator reads as
-          real-time telemetry, and nothing here is measuring anything — the band is a lifecycle
-          grouping, so it is labelled as one. */}
       <Section id="active" divider aria-labelledby="active-heading">
         <SectionIntro
           id="active-heading"
@@ -200,14 +162,12 @@ function PortfolioIndexPage() {
         />
 
         <div className="mt-14 grid gap-8 lg:grid-cols-2">
-          {/* ── PulsePay ── */}
           <ProductCard
             to="/portfolio/pulsepay"
             visual={
               <CardVisual label="PulsePay wallet and cards" className="h-56 sm:h-64">
                 <div className="tech-grid tech-grid-flat" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  {/* Card peeking from behind */}
                   <div
                     className="absolute rounded-2xl border border-border"
                     style={{
@@ -218,7 +178,6 @@ function PortfolioIndexPage() {
                       boxShadow: SHADOW_CARD,
                     }}
                   />
-                  {/* Main card */}
                   <div
                     className="relative flex flex-col justify-between rounded-2xl border border-border p-4"
                     style={{
@@ -235,7 +194,6 @@ function PortfolioIndexPage() {
                       </span>
                       <Wifi className="h-3.5 w-3.5 rotate-90 text-bone-faint" />
                     </div>
-                    {/* The metallic chip: the one place a small electric fill is right. */}
                     <div className="h-6 w-9 rounded-md bg-gradient-to-br from-electric to-electric-deep" />
                     <div className="tnum font-mono text-[9px] tracking-[0.2em] text-bone-soft">
                       •••• •••• •••• ••••
@@ -286,7 +244,6 @@ function PortfolioIndexPage() {
             </div>
           </ProductCard>
 
-          {/* ── PrideTrade ── */}
           <ProductCard
             to="/portfolio/pride"
             visual={

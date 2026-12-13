@@ -1,18 +1,3 @@
-/**
- * The AI assistant knowledge base.
- *
- * Entries are the facts the PUBLIC chatbot grounds its answers in. Two shapes flow through the
- * same table: a `note` typed by an administrator, and a `pdf` whose text was extracted from an
- * uploaded document (the bytes live in object storage; only the text is stored here).
- *
- * Search is native Postgres full-text search over `search_text`, the
- * same mechanism `content_items` and `media_assets` use. This is a deliberate choice over vector
- * embeddings: it needs no extension (managed Postgres may refuse `CREATE EXTENSION vector`), no
- * embedding API call on every write or query, and it is more than adequate for a curated set of
- * company facts. The retrieval function is intentionally the only place the chat handler touches,
- * so a future move to embeddings would change one function, not the widget.
- */
-
 import type {
   KnowledgeEntry,
   KnowledgeSourceKind,
@@ -40,7 +25,6 @@ interface KnowledgeRow {
   updated_at: Date;
 }
 
-/** Columns the API returns. `search_text` is write-only and never selected. */
 const COLUMNS = `id, title, body, source_kind, source_name, source_url, storage_key,
   status, tags, created_by_email, updated_by_email, created_at, updated_at`;
 
@@ -72,12 +56,9 @@ function sanitizeTags(value: unknown): string[] {
   return [...seen];
 }
 
-/** `search_text` is the haystack for FTS: the title carries weight by being repeated first. */
 function buildSearchText(title: string, body: string): string {
   return `${title} ${title} ${body}`.trim();
 }
-
-// ─── Reads ─────────────────────────────────────────────────────────────────
 
 export interface ListKnowledgeQuery {
   search?: string;
@@ -126,7 +107,6 @@ export async function getKnowledge(id: string): Promise<KnowledgeEntry | null> {
   return rows[0] ? mapEntry(rows[0]) : null;
 }
 
-/** Count of entries eligible for retrieval, so the UI can warn when the assistant has nothing. */
 export async function knowledgeStats(): Promise<{ total: number; active: number }> {
   const rows = await db()<{ total: string; active: string }[]>`
     SELECT count(*)::text AS total,
@@ -135,8 +115,6 @@ export async function knowledgeStats(): Promise<{ total: number; active: number 
   `;
   return { total: Number(rows[0]?.total ?? "0"), active: Number(rows[0]?.active ?? "0") };
 }
-
-// ─── Writes ────────────────────────────────────────────────────────────────
 
 export interface CreateKnowledgeInput {
   title?: unknown;
@@ -160,8 +138,6 @@ export async function createKnowledge(
   const title = sanitizeText(input.title, 200);
   const body = sanitizeMultilineText(input.body, KNOWLEDGE_MAX_CHARS);
 
-  // A note needs something to teach; a PDF entry can carry an empty body only if extraction
-  // genuinely produced nothing, which the ingest route rejects before reaching here.
   if (!title && !body) {
     throw badRequest("A knowledge entry needs a title or some text.");
   }
@@ -227,12 +203,6 @@ export async function updateKnowledge(
   return mapEntry(rows[0]);
 }
 
-/**
- * Deletes an entry, returning it along with the storage key of any document it owned.
- *
- * The key is surfaced so the caller can remove the orphaned object from storage; it is not part
- * of the public `KnowledgeEntry` shape because nothing else needs it.
- */
 export async function deleteKnowledge(
   id: string,
 ): Promise<{ entry: KnowledgeEntry; storageKey: string | null }> {

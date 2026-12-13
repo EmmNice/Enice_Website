@@ -1,24 +1,5 @@
-/**
- * Head-tag construction for content pages.
- *
- * Lives in `lib` rather than beside the components because it is a pure data transform, and
- * because TanStack Router calls it from a route's `head()`, outside the React tree entirely.
- * Co-locating it with a component also trips the react-refresh rule, which exists for a real
- * reason: a module that exports both a component and a helper cannot be hot-reloaded cleanly.
- *
- * The SEO values themselves are resolved server-side by `/api/site` (see
- * `src/lib/cms/seo-resolve.ts` for the precedence rules), so this only formats what it is given
- * and supplies slug-derived fallbacks for the window where the loader has not resolved yet.
- */
-
 import type { PublicArticle } from "./public-client";
 
-/**
- * Builds the head tags for a content page.
- *
- * Shared because the two route files would otherwise contain the same forty lines of Open Graph
- * boilerplate twice. The SEO values are already resolved by the API, so this only formats them.
- */
 export function contentPageHead(options: {
   article: PublicArticle | undefined;
   slug: string;

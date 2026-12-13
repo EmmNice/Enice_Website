@@ -14,12 +14,6 @@ import {
 } from "@/lib/cms/public-client";
 import { cn } from "@/lib/utils";
 
-/**
- * The announcements archive.
- *
- * Announcements also appear in the combined `/news` feed; this page exists so that every
- * announcement URL has a parent to navigate up to, and so the archive can be linked directly.
- */
 function AnnouncementCard({ item }: { item: PublicSummary }) {
   return (
     <Link
@@ -50,8 +44,6 @@ function AnnouncementCard({ item }: { item: PublicSummary }) {
         </h2>
         <p className="line-clamp-2 text-sm leading-relaxed text-bone-soft">{item.excerpt}</p>
 
-        {/* Visible rather than hover-revealed: the card is one link, and a touch user never
-            produces the hover state the affordance used to depend on. */}
         <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-bone-faint transition-colors group-hover:text-electric">
           Read the announcement <ArrowUpRight aria-hidden className="h-3 w-3" />
         </span>
@@ -110,7 +102,6 @@ function AnnouncementsPage() {
 
       <Section container="narrow" divider>
         {loading ? (
-          // The placeholders are decorative; the wait is not, so it is announced once.
           <div role="status" aria-label="Loading announcements">
             <div className="space-y-4" aria-hidden>
               {[1, 2, 3].map((index) => (
@@ -119,8 +110,6 @@ function AnnouncementsPage() {
             </div>
           </div>
         ) : items.length === 0 ? (
-          // Deliberate, not broken: the same panel the cards use, plus the one onward route that
-          // is useful when there is nothing here yet.
           <Panel tone="quiet" className="flex flex-col items-center px-8 py-20 text-center">
             <span
               aria-hidden

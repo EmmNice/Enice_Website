@@ -1,28 +1,8 @@
-/**
- * The activity log.
- *
- * Every consequential action in the Website Manager is recorded here: who did it, what it
- * affected, when, from where, and whether it succeeded. The table is append-only by
- * construction, the API exposes no update or delete for it, which is what makes it usable as
- * an audit trail rather than merely a feed.
- *
- * ## Two rules that matter
- *
- * 1. **Logging never fails a request.** A write error is reported to the function logs and
- *    swallowed. An administrator publishing a post should not see it fail because the audit
- *    insert timed out; losing one log line is strictly better than losing the publish.
- *
- * 2. **Labels are captured at write time.** `entity_label` stores the affected thing's name as
- *    it was, so the log still reads correctly after the item is renamed or deleted. A log that
- *    only holds ids becomes unreadable exactly when it is most needed.
- */
-
 import type { ActivityAction, ActivityEntry } from "../../src/lib/cms/types";
 import type { AdminIdentity } from "./auth";
 import { db, isoOrNull, json, newId } from "./db";
 import { clientIp, type ApiRequest } from "./http";
 
-/** Fields describing what an action affected. */
 export interface AuditTarget {
   entityType?: string;
   entityId?: string;
@@ -31,13 +11,6 @@ export interface AuditTarget {
   outcome?: "success" | "failure";
 }
 
-/**
- * Records an action.
- *
- * `actor` is nullable because failed logins are the most security-relevant entries of all and
- * there is no authenticated identity at that point, the attempted email is carried in
- * `metadata` instead.
- */
 export async function recordActivity(
   req: ApiRequest,
   actor: AdminIdentity | { id?: string; email?: string; name?: string } | null,
@@ -57,7 +30,6 @@ export async function recordActivity(
       )
     `;
   } catch (error) {
-    // Deliberately swallowed, see the note at the top of this module.
     console.error(`[cms] failed to record activity "${action}":`, error);
   }
 }
@@ -98,17 +70,9 @@ export interface ActivityQuery {
   action?: string;
   actorEmail?: string;
   entityId?: string;
-  /** Free-text match across actor, action and the affected item's label. */
   search?: string;
 }
 
-/**
- * Reads the log, newest first.
- *
- * Filters are applied as optional SQL fragments rather than by building a string, so the values
- * remain parameterised. The limit is clamped: an unbounded query against an append-only table
- * is a slow, memory-hungry way to take the function down.
- */
 export async function listActivity(
   query: ActivityQuery = {},
 ): Promise<{ entries: ActivityEntry[]; total: number }> {
@@ -148,13 +112,11 @@ export async function listActivity(
   return { entries: rows.map(toEntry), total: Number(counted[0]?.count ?? "0") };
 }
 
-/** The most recent entries, for the dashboard. */
 export async function recentActivity(limit = 8): Promise<ActivityEntry[]> {
   const { entries } = await listActivity({ limit });
   return entries;
 }
 
-/** The history of one item, for the "Activity" tab on an editor screen. */
 export async function activityForEntity(entityId: string, limit = 20): Promise<ActivityEntry[]> {
   const { entries } = await listActivity({ entityId, limit });
   return entries;

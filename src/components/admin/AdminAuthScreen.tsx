@@ -1,23 +1,3 @@
-/**
- * The sign-in experience: password, second factor, and the not-configured state.
- *
- * One component rather than three routes, because all three are the same screen at different
- * stages and routing between them would put the partially-authenticated state in the URL, where a
- * refresh, a back button or a shared link could desynchronise it from the server's view. The stage
- * is derived from `phase` in `AdminContext`, which is derived from the server.
- *
- * ## What is deliberately absent
- *
- * No "create an account", no "sign up", no password-reset-by-email. The panel has no public
- * registration by design: an account exists only because an administrator created it, and a reset
- * is an administrator reissuing an invitation. Adding a self-service reset would create an
- * unauthenticated endpoint that takes an email address and sends a credential, exactly the surface
- * this design avoids.
- *
- * There is also no hint about whether an email exists. Every credential failure renders the same
- * sentence, matching the server, so the form cannot be used to enumerate administrators.
- */
-
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, KeyRound, Lock, ServerCrash, ShieldCheck } from "lucide-react";
 import { auth, CmsError } from "@/lib/cms/admin-client";
@@ -43,12 +23,6 @@ export function AdminAuthScreen() {
   );
 }
 
-/**
- * The shared frame.
- *
- * Deliberately plain and unbranded beyond the mark: this page is reachable by anyone who finds the
- * URL, so it should confirm nothing about what lies behind it beyond that it is ENICE's.
- */
 function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <main className="bg-secondary/40 flex min-h-dvh flex-col items-center justify-center px-5 py-12">
@@ -101,15 +75,11 @@ function PasswordForm() {
       const result = await auth.login(email.trim(), password);
 
       if (result.mfaRequired) {
-        // A successful first stage, not a failure. The password is cleared before advancing so it
-        // does not sit in component state through the second step.
         setPassword("");
         onSecondFactorRequired();
         return;
       }
 
-      // The session endpoint is the authority on permissions, so `refresh` follows rather than
-      // trusting the login response's identity alone.
       if (result.identity) {
         onAuthenticated(result.identity, []);
       } else {
@@ -235,7 +205,6 @@ function SecondFactorForm() {
             ref={inputRef}
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            // `one-time-code` lets a phone offer the code from an SMS or an authenticator.
             autoComplete="one-time-code"
             inputMode={useRecovery ? "text" : "numeric"}
             placeholder={useRecovery ? "XXXX-XXXX-XXXX-XXXX" : "000000"}
@@ -280,8 +249,6 @@ function SecondFactorForm() {
           {useRecovery ? "Use an authenticator code" : "Use a recovery code"}
         </button>
 
-        {/* Signing out here discards the half-authenticated session server-side, rather than
-            leaving it to expire while the browser holds a cookie for it. */}
         <button
           type="button"
           onClick={() => void signOut()}
@@ -294,13 +261,6 @@ function SecondFactorForm() {
   );
 }
 
-/**
- * Shown when the API cannot serve the panel at all.
- *
- * This is the first screen a new deployment shows, so it names the exact environment variables that
- * are missing, the server's own message is passed through rather than replaced with something
- * generic, because that message already says which one.
- */
 function UnavailableScreen({ reason }: { reason: string | null }) {
   return (
     <main className="bg-secondary/40 flex min-h-dvh items-center justify-center px-5 py-12">

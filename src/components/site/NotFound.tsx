@@ -1,17 +1,5 @@
 import { Cta, Container, Eyebrow } from "./primitives";
 
-/**
- * The site's single 404 experience.
- *
- * Two different ones used to exist: the designed page below (reached via the `/$` splat
- * route for unmatched URLs) and a bare unstyled fallback in `__root.tsx` used whenever a
- * loader threw `notFound()`, for example a blog slug with no matching published article.
- * Both paths now render this component.
- *
- * It renders its own `<main>` rather than going through `SiteShell`: a 404 has no use for the
- * navigation chrome, and `SiteShell` would give the page a second `<main>` landmark when this is
- * used as the root route's `notFoundComponent`.
- */
 export function NotFound() {
   return (
     <main

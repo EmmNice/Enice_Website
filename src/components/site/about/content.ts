@@ -1,7 +1,3 @@
-// About-page editorial content. Kept separate from route composition for maintainability.
-
-// ─── Data ─────────────────────────────────────────────────────────────────────
-
 export const PRINCIPLES = [
   {
     index: "01",
@@ -30,13 +26,6 @@ export const PRINCIPLES = [
   },
 ];
 
-/**
- * The sector tiles under "What We Build".
- *
- * Mapped onto the `featureGrid` row shape: `title` is the small uppercase label, `description` the
- * line beneath it. The grid renders no heading of its own, so `about.verticals` seeds one for the
- * admin list only, nothing on the page reads it.
- */
 export const VERTICALS = [
   {
     label: "Financial Infrastructure",
@@ -68,12 +57,6 @@ export const VERTICALS = [
   },
 ];
 
-/**
- * The founding team cards.
- *
- * Mapped onto the `featureGrid` row shape: `title` is the role, `description` the scope, and
- * `kicker` the three letters in the avatar tile.
- */
 export const LEADERSHIP = [
   {
     role: "Founder & Chief Executive Officer",
@@ -92,31 +75,10 @@ export const LEADERSHIP = [
   },
 ];
 
-/** Where executive contact goes. The address is code, not copy, the link has to keep working. */
 export const CORPORATE_EMAIL = "corporate@enicehq.com";
 
-/**
- * The note under the founding team cards, carried on `about.leadership`'s `subheading`.
- *
- * It contains a link, and no CMS text field can carry markup, `StyledText` deliberately
- * interprets no HTML. So the anchor stays in code: the sentence is editable, and whichever part of
- * it happens to be the email address is rendered as the `mailto:` link. An edit that drops the
- * address simply renders as plain text rather than breaking.
- */
 export const LEADERSHIP_NOTE = `Our founding team prefers to let the work speak. Executive contact is available through ${CORPORATE_EMAIL} for qualified enterprise and partnership inquiries.`;
 
-/**
- * The "What We Build" band's paragraphs.
- *
- * Two things this copy has to keep doing, now that it lives in the CMS:
- *
- *   * `{liveProducts}` is replaced at render with the number of products whose stage is
- *     `available`, read from the shared registry in `navigation.ts`. The figure used to be written
- *     by hand, which is exactly how it goes stale the day a product ships.
- *   * `**PulsePay**` and `**PRIDE**` are `StyledText`'s bold marker. A plain text field
- *     cannot carry a `<strong>`, and it should not be able to; the marker renders one with the
- *     same classes the band has always used.
- */
 export const PRODUCT_COUNT_TOKEN = "{liveProducts}";
 
 export const BUILD_COPY = [
@@ -126,27 +88,11 @@ export const BUILD_COPY = [
   "These are the first two products in a lineup we plan to grow the same way: deliberately, and to a high standard.",
 ];
 
-/** How the band's `<strong>` runs have always been styled. Passed to `StyledText` explicitly. */
 export const BUILD_BOLD_CLASS = "font-semibold text-foreground";
 
-/**
- * The closing statement and its attribution.
- *
- * A `prose` section carries a heading and a body and nothing else, so the quote is the body and
- * the attribution is the heading, it is the one remaining string in the band, and leaving it in
- * code would mean the sentence is editable and the signature under it is not.
- */
 export const CLOSING_QUOTE = `"The infrastructure a society depends on is the most durable thing it can build. That's what we're here to build."`;
 export const CLOSING_ATTRIBUTION = "— The Founders, ENICE Group";
 
-/**
- * What the name stands for.
- *
- * Only the five words, with no gloss under any of them. The acronym is the company's own, and a
- * sentence invented here to pad each letter would be marketing copy passing itself off as meaning.
- * The `description` field is wired through regardless, so whoever owns the brand can add a line per
- * letter from the Website Manager without a deploy, and until they do, the words stand alone.
- */
 export const ACRONYM: { word: string; description: string }[] = [
   { word: "Enabling", description: "" },
   { word: "Next-Generation", description: "" },
@@ -155,9 +101,4 @@ export const ACRONYM: { word: string; description: string }[] = [
   { word: "Experience", description: "" },
 ];
 
-/**
- * The name read as one line, connective "in" included. The list drops it, a per-letter column
- * cannot carry a linking word, so the full phrase is shown once, above the breakdown, and is the
- * only place a reader sees the acronym as the sentence it actually forms.
- */
 export const ACRONYM_PHRASE = "Enabling Next-Generation Innovations in Customer Experience.";

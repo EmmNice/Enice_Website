@@ -5,28 +5,16 @@ import "./styles.css";
 import "./styles/animations.css";
 import { getRouter } from "./router";
 
-/**
- * Removes the head tags baked in by `scripts/prerender.mjs`.
- *
- * They exist so crawlers that do not run JavaScript see page-specific previews. Once the app
- * boots, the router's <HeadContent /> owns the head, so leaving the static copies in place
- * would mean two of every title and description in the DOM.
- */
 function dropPrerenderedHead() {
   for (const el of document.querySelectorAll("[data-prerendered]")) el.remove();
 }
 import { GlobalErrorBoundary } from "./components/GlobalErrorBoundary";
 
-// Bootstrap the router outside of React. If this throws (e.g. a config or
-// module-load failure), the GlobalErrorBoundary cannot catch it because it
-// hasn't mounted yet, so we catch it here and render the fallback manually.
 let router: ReturnType<typeof getRouter>;
 try {
   router = getRouter();
 } catch (err) {
   console.error("[bootstrap] Router failed to initialise:", err);
-  // Render the branded error boundary fallback directly into the root.
-  // We import the fallback lazily as a plain DOM render so no router is needed.
   const rootElement = document.getElementById("root")!;
   rootElement.innerHTML = `
     <div style="background:#05070d;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;font-family:system-ui,sans-serif;">
@@ -50,16 +38,12 @@ try {
         </button>
       </div>
     </div>`;
-  // Stop further execution, nothing left to mount
   throw err;
 }
 
 dropPrerenderedHead();
 
 const rootElement = document.getElementById("root")!;
-// Preserve the fact that this page arrived with a build-generated hero. SiteShell uses
-// this marker to avoid replaying the entrance and character animations after createRoot
-// replaces the static markup with the live React tree.
 if (rootElement.querySelector("[data-prerendered-home-hero]")) {
   document.documentElement.dataset.prerenderedHomeHero = "true";
 }

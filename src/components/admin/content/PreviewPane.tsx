@@ -1,16 +1,3 @@
-/**
- * The desktop / mobile preview.
- *
- * Renders the *same* `ArticleView` the public site uses, so what an author sees here is produced by
- * the code that will serve the live page, not a separate approximation that can drift. See
- * `ArticleView` for why that sharing matters.
- *
- * The two viewports are real width constraints (a 390px column for mobile, full for desktop) around
- * that one component, rendered on the dark theme the public blog uses. It reflects unsaved editor
- * state directly, so the workflow the brief asks for, Create → Save Draft → Preview → Publish ,
- * works before anything is written to the database.
- */
-
 import { Monitor, Smartphone } from "lucide-react";
 import type { ContentAuthor } from "@/lib/cms/types";
 import { ArticleView } from "@/components/site/ArticleView";
@@ -53,7 +40,6 @@ export function PreviewPane({
         />
       </div>
 
-      {/* The dark canvas mirrors the public blog's shell. The inner frame is the device width. */}
       <div className="flex-1 overflow-y-auto rounded-xl bg-[#05070d] p-4 sm:p-8">
         <div
           className="mx-auto transition-[max-width] duration-300"

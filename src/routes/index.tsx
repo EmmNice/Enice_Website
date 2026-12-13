@@ -11,28 +11,10 @@ import { organizationJsonLd, pageHead, webSiteJsonLd } from "@/lib/seo";
 import { isRetiredProductPath } from "@/lib/retired-products";
 
 export const Route = createFileRoute("/")({
-  // FAQ markup is deliberately absent here: `FAQSection` emits it from the questions it actually
-  // renders, so an edited FAQ cannot end up described by stale markup. See that component.
   head: () => pageHead("/", [organizationJsonLd(), webSiteJsonLd()]),
   component: Landing,
 });
 
-// ─── Content ──────────────────────────────────────────────────────────────────
-//
-// The page is laid out the way large enterprise software homepages are: a lit hero with the
-// product on screen, a "pick your product" grid, one alternating feature row per product with its
-// interface beside it, the shared platform on a deep band, then FAQ and a closing call to action.
-//
-// Copy blocks are CMS fallbacks: each band reads its `home.*` section and overlays whatever an
-// administrator has published. See `src/lib/cms/use-section.ts`.
-
-/**
- * The two plain-English bands under the product grid.
- *
- * Written to be read by someone deciding whether to trust the company with money, not by someone
- * comparing feature tables: no platform language, no "solutions", no counts of capabilities. The
- * About band states where the company is, what it has live, and what it is for.
- */
 const FOCUS = [
   {
     icon: CreditCard,
@@ -61,23 +43,15 @@ interface Product {
   to: string;
   title: string;
   kicker: string;
-  /** Optional product mark, shown beside the name. */
   mark?: string;
-  /** The product's own accent, used on its label, rule and link. */
   accent: string;
   icon: LucideIcon;
-  /** The one-line position under the product name. */
   summary: string;
-  /** What the product does, in plain terms. */
   desc: string;
   bullets: string[];
   facts: { label: string; value: string }[];
 }
 
-/**
- * The products ENICE Group runs today. The portfolio is expected to grow, so nothing here assumes
- * else, whatever the CMS holds (see `src/lib/retired-products.ts`).
- */
 const PRODUCTS: Product[] = [
   {
     to: "/portfolio/pulsepay",
@@ -115,9 +89,6 @@ const PRODUCTS: Product[] = [
   },
 ];
 
-/** Plain, checkable statements for the hero's trust row, no ratings we have not earned. */
-
-/** `Label: Value` lines from a CMS `bullets` field. */
 function parseFacts(raw: unknown): { label: string; value: string }[] {
   if (typeof raw !== "string") return [];
   return raw
@@ -130,15 +101,10 @@ function parseFacts(raw: unknown): { label: string; value: string }[] {
     .filter((f): f is { label: string; value: string } => f !== null);
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
 function Landing() {
   const hero = useSectionFields("home.hero");
   const portfolio = useSectionFields("home.portfolio");
 
-  // Published product copy overlays the built-in copy for the same path. The set of products and
-  // their interfaces is fixed: a CMS tile for any other path (including retired products) is
-  // ignored rather than rendered without an interface.
   const cmsProducts = fieldItems(portfolio, "items", [] as Record<string, unknown>[], (row) => {
     const to = typeof row.url === "string" ? row.url.trim() : "";
     return to && !isRetiredProductPath(to) ? row : null;
@@ -159,7 +125,6 @@ function Landing() {
 
   return (
     <SiteShell progress={false}>
-      {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
       <section className="hero-brand relative overflow-hidden" aria-labelledby="hero-heading">
         <Container className="relative flex min-h-[68vh] flex-col justify-center py-20 sm:py-24 lg:py-28">
           <div className="mx-auto max-w-3xl text-center">
@@ -240,7 +205,6 @@ function Landing() {
         </Container>
       </section>
 
-      {/* ═══ PRODUCTS & TECHNOLOGY ══════════════════════════════════════ */}
       <section
         id="products"
         className="bg-background py-24 sm:py-32 lg:py-36"
@@ -350,7 +314,6 @@ function Landing() {
         </Container>
       </section>
 
-      {/* ═══ WHAT WE FOCUS ON ═══════════════════════════════════════════════ */}
       <section
         id="focus"
         className="border-t border-border bg-background py-24 sm:py-32 lg:py-36"
@@ -383,7 +346,6 @@ function Landing() {
         </Container>
       </section>
 
-      {/* ═══ ABOUT ══════════════════════════════════════════════════════════ */}
       <section
         id="about"
         className="border-t border-border bg-surface-1 py-24 sm:py-32 lg:py-36"
@@ -426,7 +388,6 @@ function Landing() {
 
       <FAQSection />
 
-      {/* ═══ CLOSING CTA ════════════════════════════════════════════════════ */}
       <section className="band-cta relative overflow-hidden" aria-labelledby="cta-heading">
         <Container className="flex flex-col items-start justify-between gap-8 py-20 sm:py-24 lg:flex-row lg:items-center lg:py-28">
           <div className="max-w-2xl">

@@ -2,20 +2,6 @@ import { useState } from "react";
 import { ImageOff, Link2, X } from "lucide-react";
 import { Button, Field, Input } from "./primitives";
 
-/**
- * An image chosen by URL, with a live preview.
- *
- * This replaces the media library picker that used to sit here. The library needed object storage
- *, `MEDIA_S3_*` or a Vercel Blob token, and the Website Manager is deliberately configured with
- * nothing beyond `DATABASE_URL` and `CMS_SECRET`, so an upload button would have been a control
- * that is disabled in every environment the site actually runs in. A URL field is the honest
- * version of the same feature: it always works, and the images it points at are already on a CDN.
- *
- * The preview is the part that matters. A pasted URL is easy to get wrong, a private Drive link, an
- * expired signed URL, a 404, and without a preview that mistake ships to a published post and is
- * only noticed on the live page. `onError` swaps in an explicit "image did not load" state rather
- * than leaving the browser's broken-image glyph, which is easy to miss against a pale panel.
- */
 export function ImageUrlField({
   label,
   value,

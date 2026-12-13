@@ -1,32 +1,3 @@
-/**
- * Vercel serverless function, `/api/cms/*`
- *
- * The entire private API behind the ENICE Website Manager: authentication, content, pages,
- * sections, settings, media, administrators, activity, search and the AI manager.
- *
- * ## One function, many routes
- *
- * `vercel.json` rewrites `/api/cms/:path*` onto this file and the sub-path is dispatched by
- * `lib/router.ts`. See that module for why this is one function rather than sixty.
- *
- * ## The request pipeline
- *
- * Every request runs the same sequence, in this order, before a handler is reached:
- *
- *   1. `no-store` on the response, nothing here is ever cacheable.
- *   2. Configuration check, a missing `DATABASE_URL` or `CMS_SECRET` produces a 503 that says
- *      exactly what to set, rather than an opaque crash.
- *   3. Migrations, memoised per instance.
- *   4. Route match.
- *   5. For everything except the login endpoints: resolve the session, require it to be fully
- *      authenticated, verify same-origin, verify the CSRF token.
- *   6. Permission check, declared per route in the table below.
- *
- * Authorisation is declared *in the route table*, next to the path it guards, so a new endpoint
- * cannot be added without stating what it requires. A route with no permission listed is still
- * behind full authentication, the permission is an additional constraint, never a replacement.
- */
-
 import type { ContentKind } from "../src/lib/cms/types";
 import { CONTENT_KINDS, CONTENT_STATUSES } from "../src/lib/cms/types";
 import { ROLE_PERMISSIONS, type Permission } from "../src/lib/cms/permissions";
@@ -139,24 +110,14 @@ import {
 } from "./lib/repo/waitlist";
 import { waitlistCsv } from "./lib/waitlist-csv";
 
-// ─── Route declaration ───────────────────────────────────────────────────────
-
-/** Routes reachable without a session. Everything else requires full authentication. */
 const PUBLIC_ROUTES = new Set([
   "POST /auth/login",
   "POST /auth/mfa",
   "POST /auth/logout",
   "GET /auth/session",
-  // The invitee has no session yet; the single-use token is the credential.
   "POST /invite/accept",
 ]);
 
-/**
- * Permission required per route.
- *
- * Kept as one table rather than a call inside each handler so the whole authorisation surface can
- * be reviewed at a glance, and so it is obvious when a new route has been given none.
- */
 const ROUTE_PERMISSIONS: Record<string, Permission> = {
   "GET /content": "content.read",
   "POST /content": "content.write",
@@ -188,10 +149,7 @@ const ROUTE_PERMISSIONS: Record<string, Permission> = {
 
 const router = new Router<AdminIdentity>();
 
-// ─── Authentication ──────────────────────────────────────────────────────────
-
 router.add("POST /auth/login", async ({ req, res, body }) => {
-  // Runs before the first login attempt so a fresh deployment has an account to sign in to.
   await ensureBootstrapOwner();
 
   const result = await authenticateWithPassword(req, body.email, body.password);
@@ -200,7 +158,6 @@ router.add("POST /auth/login", async ({ req, res, body }) => {
     const failure = result.failure;
 
     if (failure.kind === "mfa_required") {
-      // The half-session is issued now; it can reach only /auth/mfa until the code is verified.
       setAuthCookies(res, failure.sessionToken, failure.csrfToken);
       return { mfaRequired: true, csrfToken: failure.csrfToken };
     }
@@ -229,7 +186,6 @@ router.add("POST /auth/login", async ({ req, res, body }) => {
     if (failure.kind === "suspended") {
       throw new HttpError(403, "This account has been suspended.", failure.kind);
     }
-    // One message for every credential problem, so the response cannot enumerate accounts.
     throw new HttpError(401, "Those credentials are not correct.", "invalid_credentials");
   }
 
@@ -283,13 +239,6 @@ router.add("POST /auth/logout", async ({ req, res }) => {
   return { signedOut: true };
 });
 
-/**
- * Reports the current session.
- *
- * Public because the admin panel calls it on boot to decide whether to show the login screen. It
- * answers `{ authenticated: false }` for an anonymous caller rather than 401, so a normal
- * unauthenticated load is not logged as an error.
- */
 router.add("GET /auth/session", async ({ req, res }) => {
   const session = await resolveSession(req);
   if (!session) {
@@ -303,7 +252,6 @@ router.add("GET /auth/session", async ({ req, res }) => {
     return { authenticated: false, mfaRequired: true, config: configFlags() };
   }
 
-  // Reissued on every check so a long-lived tab's token cannot go stale against a rotated cookie.
   const csrfToken = parseCookies(req)[CSRF_COOKIE] || issueCsrfToken(session.identity.sessionId);
   setAuthCookies(res, parseCookies(req)[SESSION_COOKIE], csrfToken);
 
@@ -315,8 +263,6 @@ router.add("GET /auth/session", async ({ req, res }) => {
     config: configFlags(),
   };
 });
-
-// ─── Account ─────────────────────────────────────────────────────────────────
 
 router.add("GET /account", async ({ identity }) => ({
   identity: publicIdentity(identity),
@@ -352,13 +298,6 @@ router.add("POST /account/sessions/revoke-all", async ({ req, identity }) => {
   return { revoked };
 });
 
-/**
- * Begins two-factor enrolment.
- *
- * The secret is stored immediately but `totp_enabled` stays false, so an abandoned enrolment
- * cannot lock anyone out. It becomes active only when a valid code proves the authenticator was
- * set up correctly.
- */
 router.add("POST /account/2fa/start", async ({ identity }) => {
   if (!isSecretConfigured()) throw new SecretNotConfiguredError();
 
@@ -382,7 +321,6 @@ router.add("POST /account/2fa/confirm", async ({ req, body, identity }) => {
     throw badRequest("That code is not valid. Check your authenticator app and try again.");
   }
 
-  // Issued only now, so an administrator never holds recovery codes for inactive 2FA.
   const { codes, hashes } = generateRecoveryCodes();
   await db()`
     UPDATE admin_users SET
@@ -403,7 +341,6 @@ router.add("POST /account/2fa/confirm", async ({ req, body, identity }) => {
 });
 
 router.add("POST /account/2fa/disable", async ({ req, body, identity }) => {
-  // Re-authentication: a hijacked session must not be able to remove the second factor.
   if (!(await verifyOwnPassword(identity.id, body.password))) {
     throw badRequest("Your password is not correct.");
   }
@@ -441,8 +378,6 @@ router.add("POST /account/2fa/recovery-codes", async ({ body, identity }) => {
   return { recoveryCodes: codes };
 });
 
-// ─── Dashboard and search ────────────────────────────────────────────────────
-
 router.add("GET /dashboard", async () => {
   await seedWebsiteDefaults();
   await applyCopyFixes();
@@ -466,14 +401,6 @@ router.add("GET /taxonomies", async ({ query }) => {
   );
 });
 
-// ─── Content ─────────────────────────────────────────────────────────────────
-
-/**
- * Reads the requested kind from a query string or body.
- *
- * Required on write so an item can never be created without one; the list endpoint treats it as
- * an optional filter, which is what lets the Publishing views span all kinds at once.
- */
 function kindFrom(value: unknown, required: boolean): ContentKind | undefined {
   if (typeof value !== "string" || !value) {
     if (required) throw badRequest(`A content kind is required (${CONTENT_KINDS.join(", ")}).`);
@@ -498,7 +425,6 @@ router.add("GET /content", async ({ query }) => {
   return result;
 });
 
-// Declared before "GET /content/:id" so the literal segment is not captured as an id.
 router.add("GET /content/slug-available", async ({ query }) => {
   const kind = kindFrom(query.get("kind"), true) as ContentKind;
   const slug = query.get("slug") ?? "";
@@ -557,7 +483,6 @@ router.add("POST /content/:id/transition", async ({ req, params, body, identity 
     identity,
   );
 
-  // A distinct audit action per transition, so the log reads as events rather than as edits.
   const action =
     status === "published"
       ? "content.published"
@@ -606,14 +531,6 @@ router.add("POST /content/:id/revert", async ({ req, params, body, identity }) =
   return { item };
 });
 
-// ─── Administrators ──────────────────────────────────────────────────────────
-
-/**
- * Who may manage the team: Owners and Administrators.
- *
- * Enforced here rather than through a permission so the rank rules in the repository stay the
- * single authority on who can act on whom. An Editor reaching these routes is refused.
- */
 function requireTeamManager(identity: AdminIdentity): void {
   if (identity.role !== "owner" && identity.role !== "administrator") {
     throw new HttpError(403, "Only an Owner or Administrator can manage the team.", "forbidden");
@@ -635,8 +552,6 @@ router.add("POST /administrators", async ({ req, body, identity }) => {
     metadata: { role: result.admin.role },
   });
 
-  // The token is returned regardless; the email is a convenience. A mail failure must not lose
-  // an invitation the Owner can still copy and deliver by hand.
   let emailed = false;
   try {
     const { emailProvider } = await import("../src/lib/email/index.server");
@@ -700,21 +615,11 @@ router.add("DELETE /administrators/:id", async ({ req, params, identity }) => {
   return { deleted: true, id: admin.id };
 });
 
-// Unauthenticated: the invitee sets a password using the single-use token.
 router.add("POST /invite/accept", async ({ body }) => {
   const admin = await acceptInvite(body.token, body.password);
   return { accepted: true, email: admin.email };
 });
 
-// ─── Diagnostics ─────────────────────────────────────────────────────────────
-
-/**
- * Sends a test email to the signed-in Owner and reports exactly what the mail provider said.
- *
- * Public endpoints deliberately swallow mail failures so a signup is never lost to a bad mailbox,
- * which leaves no way to tell "sent" from "refused" when a confirmation does not arrive. This is
- * the missing half: the same provider call, with the error returned instead of logged.
- */
 router.add("POST /email/test", async ({ body, identity }) => {
   if (identity.role !== "owner") {
     throw new HttpError(403, "Only the Owner can run the email test.", "forbidden");
@@ -751,13 +656,6 @@ router.add("POST /email/test", async ({ body, identity }) => {
   }
 });
 
-/**
- * What the mail service says about the sending domain.
- *
- * Accepted-but-not-delivered is the one mail failure the API cannot report, because the refusal
- * happens at the receiver. This shows the provider's own verification state and the DNS records it
- * expects, which is what the domain's DNS needs in order to pass DMARC.
- */
 router.add("GET /email/domains", async ({ identity }) => {
   if (identity.role !== "owner") {
     throw new HttpError(403, "Only the Owner can inspect mail settings.", "forbidden");
@@ -775,9 +673,6 @@ router.add("GET /email/domains", async ({ identity }) => {
   };
 });
 
-// ─── PulsePay waitlist ───────────────────────────────────────────────────────
-
-/** Reads the list filters shared by the table and the CSV export. */
 function waitlistFilters(query: URLSearchParams) {
   return {
     search: query.get("search") ?? undefined,
@@ -798,12 +693,10 @@ router.add("GET /waitlist", async ({ query }) => {
   return result;
 });
 
-// Literal routes are registered before `/waitlist/:id`, which would otherwise swallow them.
 router.add("GET /waitlist/stats", async () => ({ stats: await waitlistStats() }));
 
 router.add("GET /waitlist/export", async ({ req, res, query, identity }) => {
   const entries = await exportWaitlist(waitlistFilters(query));
-  // Exporting personal data is recorded with how many rows left, not just that it happened.
   await recordActivity(req, identity, "waitlist.exported", {
     entityType: "waitlist",
     entityLabel: `${entries.length} registrations`,
@@ -815,7 +708,6 @@ router.add("GET /waitlist/export", async ({ req, res, query, identity }) => {
   res.status(200).end(waitlistCsv(entries));
 });
 
-// Preview: how many people would be told, so a send is never a surprise.
 router.add("GET /waitlist/notify", async () => {
   const recipients = await notifiableRecipients();
   return { count: recipients.length };
@@ -833,11 +725,6 @@ router.add("POST /waitlist/notify", async ({ req, body, identity }) => {
   const message = typeof body.message === "string" ? body.message.trim().slice(0, 5000) : "";
   if (!subject || !message) throw badRequest("A subject and a message are required.");
 
-  /*
-   * A launch list can be long enough that one request would outlive the function, so each call
-   * sends a slice and reports what is left. The dashboard keeps calling until `remaining` is zero,
-   * which means a slow provider shortens the batches instead of losing the send halfway.
-   */
   const CHUNK = 300;
   const slice = recipients.slice(0, CHUNK);
 
@@ -873,8 +760,6 @@ router.add("DELETE /waitlist/:id", async ({ req, params, identity }) => {
   });
   return { deleted: true, id: entry.id };
 });
-
-// ─── AI assistant knowledge base ─────────────────────────────────────────────
 
 router.add("GET /knowledge", async ({ query }) => {
   const statusParam = query.get("status");
@@ -925,9 +810,6 @@ router.add("DELETE /knowledge/:id", async ({ req, params, identity }) => {
   return { deleted: true, id: entry.id };
 });
 
-// ─── Shared response shaping ─────────────────────────────────────────────────
-
-/** Strips internals, session id, MFA state, from an identity before it leaves the server. */
 function publicIdentity(identity: AdminIdentity) {
   return {
     id: identity.id,
@@ -942,13 +824,6 @@ function publicIdentity(identity: AdminIdentity) {
   };
 }
 
-/**
- * Which optional integrations are configured.
- *
- * Sent with the session so the admin panel can explain a missing capability in place, "media
- * storage is not configured yet" beside the upload button, instead of letting the administrator
- * discover it through a failed action.
- */
 function configFlags() {
   return {
     databaseConfigured: isDatabaseConfigured(),
@@ -956,12 +831,9 @@ function configFlags() {
   };
 }
 
-// ─── Handler ─────────────────────────────────────────────────────────────────
-
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   const ref = errorRef("CMS");
   res.setHeader("Cache-Control", "no-store, max-age=0");
-  // The admin API must never be framed or sniffed, whatever the platform's defaults are.
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -970,8 +842,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const method = (req.method ?? "GET").toUpperCase();
 
   try {
-    // Reported before anything touches the database, with the variable name to set, a blank
-    // 500 on first deploy is the least useful possible failure.
     if (!isDatabaseConfigured()) throw new DatabaseNotConfiguredError();
     if (!isSecretConfigured()) throw new SecretNotConfiguredError();
 
@@ -1001,8 +871,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const context = buildContext(req, res, path, query, matched.params, identity as AdminIdentity);
     const payload = await matched.handler(context);
 
-    // Housekeeping, after the response payload is ready so it never delays the request. Failures
-    // are already swallowed inside pruneExpired.
     if (Math.random() < 0.02) await pruneExpired();
 
     if (!res.headersSent) res.status(200).json({ ok: true, ...(payload as object) });
@@ -1011,14 +879,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 }
 
-/**
- * Reconstructs the registered pattern from a concrete path.
- *
- * The permission table and the public-route set are both keyed by pattern (`/content/:id`), but
- * the request carries a concrete path (`/content/abc-123`). Substituting the matched parameter
- * values back out recovers the key. Values are replaced only as whole segments, so a literal
- * segment that happens to equal a parameter value is not rewritten.
- */
 function routePatternFor(path: string, params: Record<string, string>): string {
   if (Object.keys(params).length === 0) return path;
 
@@ -1030,14 +890,6 @@ function routePatternFor(path: string, params: Record<string, string>): string {
     .join("/")}`;
 }
 
-/**
- * Converts any thrown value into a JSON error response.
- *
- * Known error types map to their own status and a message written for an administrator to read.
- * Anything else becomes a 500 carrying only a correlation reference: the details go to the
- * function logs, never to the client, so an unexpected exception cannot leak a stack trace, a
- * query or a connection string.
- */
 function respondWithError(res: ApiResponse, error: unknown, ref: string): void {
   if (res.headersSent) return;
 
@@ -1056,8 +908,6 @@ function respondWithError(res: ApiResponse, error: unknown, ref: string): void {
     return;
   }
 
-  // A path parameter that is not a UUID reaches Postgres and is rejected there. That is a
-  // "no such record", not a server fault, so it must not surface as a 500.
   if (isInvalidInputSyntax(error)) {
     res.status(404).json({
       ok: false,
@@ -1083,26 +933,6 @@ function respondWithError(res: ApiResponse, error: unknown, ref: string): void {
   });
 }
 
-/**
- * The structural facts about a fault, safe to return to the caller.
- *
- * ## Why a 500 says anything at all
- *
- * The generic "something went wrong, the reference is in the logs" is the right default for a
- * public API, where an error message is an information leak and the operator can always read the
- * logs. Neither holds here. This is a private, invitation-only panel, and its operator may be an
- * administrator on a phone with no access to platform logs at all, for whom an opaque 500 beside
- * a password field is unactionable. A fault that cannot be described cannot be reported, and a
- * fault that cannot be reported does not get fixed.
- *
- * ## What is deliberately excluded
- *
- * Only *structural* fields are exposed: the error's class, the SQLSTATE, and the schema object
- * involved. Postgres's `detail` and `hint` are never included, because those echo the offending
- * row's values, the one place a database error genuinely can leak data. Free-text messages are
- * truncated and only used for non-database faults, where they name a property or type rather than
- * a value.
- */
 function faultFields(error: unknown): Record<string, string> {
   const e = (error ?? {}) as {
     name?: string;
@@ -1122,8 +952,6 @@ function faultFields(error: unknown): Record<string, string> {
   };
 
   set("name", e.name);
-  // For a Postgres error this is the five-character SQLSTATE; for a socket failure, a code such
-  // as ECONNREFUSED or ETIMEDOUT. Either identifies the failure precisely on its own.
   set("code", e.code);
   set("constraint", e.constraint_name);
   set("table", e.table_name);
@@ -1134,13 +962,10 @@ function faultFields(error: unknown): Record<string, string> {
   return fields;
 }
 
-/** The same facts as one short sentence, for a screen that shows a single line of red text. */
 function faultSummary(error: unknown): string {
   const fields = faultFields(error);
   const parts = Object.entries(fields).map(([key, value]) => `${key}=${value}`);
 
-  // A message is worth including only when the structural fields say nothing useful, which in
-  // practice means a programming error rather than a database one.
   if (!fields.code && error instanceof Error && error.message) {
     parts.push(`message=${error.message.slice(0, 160)}`);
   }

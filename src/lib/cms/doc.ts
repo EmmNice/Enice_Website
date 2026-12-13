@@ -1,31 +1,3 @@
-/**
- * `EniceDoc`, the portable document format behind the block editor.
- *
- * ## Why a custom format
- *
- * The obvious alternatives were rejected deliberately:
- *
- *   - **Raw HTML** would put layout and typography decisions in authors' hands, which is
- *     exactly how a premium design system erodes. Here a heading block *is* a heading; how it
- *     looks is the renderer's business.
- *   - **Portable Text** (what the previous Sanity setup used) ties the shape of our content to
- *     a vendor's editor.
- *   - **A ProseMirror/TipTap schema** would work, but pulls a large dependency tree into a
- *     bundle that currently has none, for an editing surface we want full design control over.
- *
- * So: an ordered list of typed blocks. Structure is explicit and validated; only *inline*
- * formatting inside a block is HTML, and only the narrow subset `./sanitize` permits.
- *
- * ## Invariant
- *
- * Anything that reaches `body` in the database has been through `sanitizeDoc`. Renderers may
- * therefore trust block structure, but still pass inline strings through
- * `dangerouslySetInnerHTML` only, never `eval`-adjacent APIs.
- *
- * Kept free of React, DOM and Node APIs: the serverless API validates with it, the admin
- * previews with it, the public site renders with it, and the prerender script reads it.
- */
-
 import {
   inlineHtmlToText,
   sanitizeInlineHtml,
@@ -33,8 +5,6 @@ import {
   sanitizeText,
   sanitizeUrl,
 } from "./sanitize";
-
-// ─── Block types ─────────────────────────────────────────────────────────────
 
 export const BLOCK_TYPES = [
   "heading",
@@ -50,7 +20,6 @@ export const BLOCK_TYPES = [
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
-/** Heading levels an author may choose. `h1` is reserved for the item's title. */
 export const HEADING_LEVELS = [2, 3, 4] as const;
 export type HeadingLevel = (typeof HEADING_LEVELS)[number];
 
@@ -86,7 +55,6 @@ export interface ImageBlock {
   url: string;
   alt: string;
   caption: string;
-  /** `full` breaks out of the prose column; `inset` stays within it. */
   width: "inset" | "full";
 }
 export interface VideoBlock {
@@ -94,7 +62,6 @@ export interface VideoBlock {
   type: "video";
   url: string;
   caption: string;
-  /** Resolved from the URL at write time so the renderer needs no parsing logic. */
   provider: "youtube" | "vimeo" | "file";
 }
 export interface TableBlock {
@@ -140,7 +107,6 @@ export interface EniceDoc {
   blocks: DocBlock[];
 }
 
-/** Editor-facing metadata for the block picker. `icon` names a lucide component. */
 export const BLOCK_META: Record<BlockType, { label: string; icon: string; hint: string }> = {
   heading: { label: "Heading", icon: "Heading2", hint: "Section title" },
   paragraph: { label: "Text", icon: "Type", hint: "Body copy" },
@@ -154,15 +120,12 @@ export const BLOCK_META: Record<BlockType, { label: string; icon: string; hint: 
   divider: { label: "Divider", icon: "Minus", hint: "Visual break" },
 };
 
-// ─── Limits ──────────────────────────────────────────────────────────────────
-
 const MAX_BLOCKS = 600;
 const MAX_LIST_ITEMS = 200;
 const MAX_TABLE_COLUMNS = 10;
 const MAX_TABLE_ROWS = 200;
 const MAX_CODE_LENGTH = 40_000;
 
-/** Languages offered in the code block. Labels only, highlighting is renderer-side. */
 export const CODE_LANGUAGES = [
   "text",
   "bash",
@@ -179,15 +142,6 @@ export const CODE_LANGUAGES = [
   "css",
 ] as const;
 
-// ─── Construction ────────────────────────────────────────────────────────────
-
-/**
- * Generates a block id.
- *
- * `crypto.randomUUID` is present in every runtime this ships to (browsers, Node 22, the
- * Vercel function runtime), but the fallback keeps the module usable if it ever is not ,
- * these ids only need to be unique within one document.
- */
 export function blockId(): string {
   const cryptoObj = globalThis.crypto;
   if (cryptoObj && typeof cryptoObj.randomUUID === "function") {
@@ -200,7 +154,6 @@ export function emptyDoc(): EniceDoc {
   return { version: 1, blocks: [{ id: blockId(), type: "paragraph", html: "" }] };
 }
 
-/** A fresh block of the requested type, with defaults that render correctly immediately. */
 export function createBlock(type: BlockType): DocBlock {
   const id = blockId();
   switch (type) {
@@ -236,14 +189,6 @@ export function createBlock(type: BlockType): DocBlock {
   }
 }
 
-// ─── Video providers ─────────────────────────────────────────────────────────
-
-/**
- * Classifies a video URL and, for the hosted providers, returns a privacy-friendly embed URL.
- *
- * `youtube-nocookie.com` is used deliberately: it avoids setting tracking cookies for visitors
- * who never press play, which keeps the site's cookie posture honest.
- */
 export function resolveVideo(rawUrl: string): { provider: VideoBlock["provider"]; embed: string } {
   const safe = sanitizeUrl(rawUrl);
   if (!safe) return { provider: "file", embed: "" };
@@ -262,8 +207,6 @@ export function resolveVideo(rawUrl: string): { provider: VideoBlock["provider"]
   return { provider: "file", embed: safe };
 }
 
-// ─── Validation and sanitisation ─────────────────────────────────────────────
-
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -273,17 +216,6 @@ function asStringArray(value: unknown, max: number): string[] {
   return value.slice(0, max).map((entry) => asString(entry));
 }
 
-/**
- * Rebuilds a document from untrusted input, discarding anything that does not fit the schema.
- *
- * This is the write-path gate. It is a *reconstruction*, not a validation pass: every field is
- * read individually, coerced and sanitised, and blocks with unrecognised types are dropped. A
- * malformed or hostile payload therefore cannot smuggle extra properties into storage, and the
- * value that comes out is guaranteed to satisfy `EniceDoc` for the renderer.
- *
- * Blocks that carry no content, an empty paragraph, an image with no URL, are dropped, so
- * trailing editor scaffolding never reaches the published page.
- */
 export function sanitizeDoc(input: unknown): EniceDoc {
   const raw = input as { blocks?: unknown } | null | undefined;
   const rawBlocks = Array.isArray(raw?.blocks) ? raw.blocks : [];
@@ -296,7 +228,6 @@ export function sanitizeDoc(input: unknown): EniceDoc {
     const type = asString(source.type) as BlockType;
     if (!(BLOCK_TYPES as readonly string[]).includes(type)) continue;
 
-    // Duplicate ids break React keys and the editor's focus tracking; reissue rather than drop.
     let id = sanitizeText(source.id, 40) || blockId();
     if (seenIds.has(id)) id = blockId();
     seenIds.add(id);
@@ -370,7 +301,6 @@ export function sanitizeDoc(input: unknown): EniceDoc {
             const cells = asStringArray(row, MAX_TABLE_COLUMNS).map((cell) =>
               sanitizeText(cell, 500),
             );
-            // Pad or trim so every row matches the header width, the renderer assumes this.
             return Array.from({ length: columns }, (_, index) => cells[index] ?? "");
           })
           .filter((row) => row.some((cell) => cell.length > 0));
@@ -417,7 +347,6 @@ export function sanitizeDoc(input: unknown): EniceDoc {
   return { version: 1, blocks };
 }
 
-/** Narrows an untyped value from the database into a document, repairing it if necessary. */
 export function asDoc(value: unknown): EniceDoc {
   if (value && typeof value === "object" && Array.isArray((value as EniceDoc).blocks)) {
     return value as EniceDoc;
@@ -429,9 +358,6 @@ export function isDocEmpty(doc: EniceDoc): boolean {
   return doc.blocks.filter((block) => block.type !== "divider").length === 0;
 }
 
-// ─── Derived values ──────────────────────────────────────────────────────────
-
-/** Flattens a document to prose. Backs excerpt generation, search and word counts. */
 export function docToPlainText(doc: EniceDoc): string {
   const parts: string[] = [];
   for (const block of doc.blocks) {
@@ -459,7 +385,6 @@ export function docToPlainText(doc: EniceDoc): string {
         parts.push(block.head.join(" "));
         for (const row of block.rows) parts.push(row.join(" "));
         break;
-      // Code is excluded: it would skew reading time and pollute search with syntax.
       case "code":
       case "divider":
         break;
@@ -473,19 +398,12 @@ export function wordCount(doc: EniceDoc): number {
   return text ? text.split(/\s+/).length : 0;
 }
 
-/** Reading time in whole minutes at 225 wpm, floored at 1 for any non-empty document. */
 export function readingMinutes(doc: EniceDoc): number {
   const words = wordCount(doc);
   if (words === 0) return 0;
   return Math.max(1, Math.round(words / 225));
 }
 
-/**
- * Derives an excerpt from the first substantial paragraph.
- *
- * Truncation lands on a word boundary, and prefers to end at a sentence break when one falls
- * in the last third of the window, an excerpt that ends mid-clause reads like a bug.
- */
 export function deriveExcerpt(doc: EniceDoc, maxLength = 200): string {
   const paragraph = doc.blocks.find(
     (block): block is ParagraphBlock =>
@@ -507,18 +425,11 @@ export function deriveExcerpt(doc: EniceDoc, maxLength = 200): string {
   return `${(lastSpace > 0 ? window.slice(0, lastSpace) : window).trimEnd()}…`;
 }
 
-/** The first image in a document, used as a cover-image fallback. */
 export function firstImageUrl(doc: EniceDoc): string | null {
   const image = doc.blocks.find((block): block is ImageBlock => block.type === "image");
   return image?.url ?? null;
 }
 
-/**
- * Headings, for an article's table of contents.
- *
- * Anchors are slugified from the heading text and de-duplicated with a numeric suffix, so two
- * sections called "Overview" still get distinct, stable links.
- */
 export function docHeadings(doc: EniceDoc): { id: string; level: HeadingLevel; text: string }[] {
   const used = new Map<string, number>();
   const headings: { id: string; level: HeadingLevel; text: string }[] = [];
@@ -534,14 +445,6 @@ export function docHeadings(doc: EniceDoc): { id: string; level: HeadingLevel; t
   return headings;
 }
 
-// ─── Slugs ───────────────────────────────────────────────────────────────────
-
-/**
- * URL-safe slug from arbitrary text.
- *
- * Accented Latin characters are decomposed to their base letters via NFD so "Café" becomes
- * "cafe" rather than "caf", which is what a naive strip produces.
- */
 export function slugify(value: string): string {
   return value
     .normalize("NFD")
@@ -554,7 +457,6 @@ export function slugify(value: string): string {
     .replace(/-+$/g, "");
 }
 
-/** Normalises a page path: leading slash, no trailing slash, slugified segments. */
 export function normalizePath(value: string): string {
   const segments = value
     .split("/")
@@ -563,15 +465,6 @@ export function normalizePath(value: string): string {
   return segments.length === 0 ? "/" : `/${segments.join("/")}`;
 }
 
-// ─── Plain-text → document ───────────────────────────────────────────────────
-
-/**
- * Converts markdown-ish plain text into blocks.
- *
- * Two callers: the AI Website Manager, whose model output is prose with `##` headings and `-`
- * bullets, and the one-time Sanity import. Deliberately a small subset, this is a convenience
- * for machine-generated input, not a markdown editor.
- */
 export function docFromPlainText(input: string): EniceDoc {
   const blocks: DocBlock[] = [];
   const lines = sanitizeMultilineText(input, 200_000).split("\n");
@@ -703,13 +596,6 @@ export function docFromPlainText(input: string): EniceDoc {
   return sanitizeDoc({ version: 1, blocks });
 }
 
-/**
- * Renders the inline markdown subset (`**bold**`, `*italic*`, `` `code` ``, `[text](url)`)
- * into the permitted HTML subset.
- *
- * Text is escaped first, then markers are converted, so a literal `<` in the source can never
- * become a tag. The output still goes through `sanitizeDoc`, which is the real guarantee.
- */
 function escapeInline(value: string): string {
   const escaped = value
     .replace(/&/g, "&amp;")

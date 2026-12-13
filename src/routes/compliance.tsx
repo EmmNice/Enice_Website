@@ -16,11 +16,6 @@ export const Route = createFileRoute("/compliance")({
 
         sections={[
           {
-            // Deliberately no RC number and no entity class ("Business Name", "Limited by Shares").
-            // A regulator reading this page looks for exactly those, so they are worth adding, but
-            // they are worth adding *correctly*, from the certificate, rather than inferred. Same
-            // discipline as the Security Architecture section below, which states plainly what we do
-            // not hold rather than implying it.
             heading: "Corporate Registration",
             body: (
               <>
@@ -50,8 +45,6 @@ export const Route = createFileRoute("/compliance")({
 
                 <ul className="m-0 list-none p-0 space-y-1">
                   <li>Reistration Number: NDPC/DCP/165865</li>
-                  {/* <li>Registration Date: 2 December 2026</li>
-                  <li>Validity: 2 December 2026 - 2 December 2027</li> */}
                   <li>Regulatory Authority: Nigeria Data Protection Commission</li>
                 </ul>
                 <p>

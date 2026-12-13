@@ -1,15 +1,3 @@
-/**
- * The shared shell for a single content page.
- *
- * News entries and announcements are laid out identically, the same header, the same document
- * body, the same related list, and differ only in which kind they load, where "back" goes, and
- * whether a call-to-action button is shown. Keeping one implementation here means a change to the
- * reading experience lands on both, and there is no second copy to forget.
- *
- * Route files stay thin: they own the URL, the loader and the head tags (which TanStack Router
- * requires per file), and delegate everything visual to this component.
- */
-
 import { Link } from "@tanstack/react-router";
 import { SiteShell } from "./SiteShell";
 import { ArticleView } from "./ArticleView";
@@ -22,14 +10,6 @@ import {
 } from "@/lib/cms/public-client";
 import { cn } from "@/lib/utils";
 
-/**
- * The announcement call to action.
- *
- * `Cta` resolves its own element, so an in-app path gets client-side routing and an external URL
- * gets an anchor with the right `rel`, and either way it is a real link rather than a styled
- * button, so it works before hydration and behaves like a link for right-click, middle-click and
- * the keyboard. The URL was protocol-checked on write.
- */
 function CallToAction({ cta }: { cta: ContentCta }) {
   return (
     <Panel tone="quiet" className="mt-10 px-6 py-6 text-center">
@@ -40,12 +20,6 @@ function CallToAction({ cta }: { cta: ContentCta }) {
   );
 }
 
-/**
- * The related list.
- *
- * One link per entry with nothing interactive inside it, and the headings continue the article's
- * outline: `h2` for the list under the article's `h1`, `h3` per entry.
- */
 function Related({
   related,
   basePath,
@@ -98,7 +72,6 @@ export interface ContentArticlePageProps {
   backLabel: string;
   backHref: string;
   relatedBasePath: "/news/$slug" | "/announcements/$slug";
-  /** Announcements show their CTA; news entries do not carry one. */
   showCta?: boolean;
 }
 
@@ -114,7 +87,6 @@ export function ContentArticlePage({
 
   return (
     <SiteShell>
-      {/* `prose` is the 46rem measure: the reading column, not the page width. */}
       <Section spacing="loose" container="prose">
         <ArticleView
           article={{

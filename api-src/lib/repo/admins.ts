@@ -1,21 +1,3 @@
-/**
- * Administrator accounts.
- *
- * There is no public registration anywhere in this system, by design. An account exists only
- * because an existing administrator with `admins.write` created it, and it becomes usable only
- * when the invitee sets a password using a single-use token delivered out of band.
- *
- * ## Privilege rules enforced here
- *
- * - An administrator may only create, modify or remove accounts of a **strictly lower** rank
- *   (`canManageRole`). Without that, two owners could demote each other, and an administrator
- *   could promote themselves.
- * - The **last active owner cannot be removed, suspended or demoted.** That check is the
- *   difference between a system you can lock yourself out of and one you cannot.
- * - Changing a password or suspending an account **revokes every session** for it, so the change
- *   takes effect immediately rather than whenever the existing cookie happens to expire.
- */
-
 import type { AdminRole } from "../../../src/lib/cms/permissions";
 import { ADMIN_ROLES, canManageRole, ROLE_META } from "../../../src/lib/cms/permissions";
 import { sanitizeText, sanitizeUrl } from "../../../src/lib/cms/sanitize";
@@ -24,7 +6,6 @@ import { badRequest, conflict, notFound } from "../router";
 import { hashPassword, randomToken, sha256, validatePassword, verifyPassword } from "../crypto";
 import { revokeAllSessions, type AdminIdentity } from "../auth";
 
-/** The public shape of an administrator. Never carries a hash, secret or token. */
 export interface AdminSummary {
   id: string;
   email: string;
@@ -36,7 +17,6 @@ export interface AdminSummary {
   twoFactorEnabled: boolean;
   lastLoginAt: string | null;
   createdAt: string;
-  /** True while an unexpired invitation is outstanding. */
   invitePending: boolean;
 }
 
@@ -101,25 +81,14 @@ export async function getAdmin(id: string): Promise<AdminSummary | null> {
   return rows[0] ? mapAdmin(rows[0]) : null;
 }
 
-/** How long an invitation stays valid. Long enough to act on, short enough to expire. */
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface InviteResult {
   admin: AdminSummary;
-  /**
-   * The single-use token. Returned exactly once, at creation, and only its digest is stored ,
-   * so it must be delivered to the invitee now or reissued later.
-   */
   inviteToken: string;
   expiresAt: string;
 }
 
-/**
- * Creates an account in the `invited` state.
- *
- * No password is set. The invitee supplies one via `acceptInvite`, which means a working
- * credential is never transmitted or stored by whoever created the account.
- */
 export async function inviteAdmin(
   input: { email?: unknown; name?: unknown; title?: unknown; role?: unknown },
   actor: AdminIdentity,
@@ -161,13 +130,6 @@ export async function inviteAdmin(
   return { admin, inviteToken: token, expiresAt: expiresAt.toISOString() };
 }
 
-/**
- * Completes an invitation by setting the first password.
- *
- * Unauthenticated, the token is the credential. It is compared by digest, single-use (cleared
- * on success), and time-limited. A generic error is returned for every failure so the endpoint
- * cannot be used to test whether a token exists.
- */
 export async function acceptInvite(token: unknown, password: unknown): Promise<AdminSummary> {
   if (typeof token !== "string" || !token) throw badRequest("This invitation link is not valid.");
 
@@ -205,7 +167,6 @@ export async function acceptInvite(token: unknown, password: unknown): Promise<A
   return admin;
 }
 
-/** Issues a fresh invitation token, for a lost link or a password reset. */
 export async function reissueInvite(id: string, actor: AdminIdentity): Promise<InviteResult> {
   const target = await getAdmin(id);
   if (!target) throw notFound("That administrator");
@@ -216,8 +177,6 @@ export async function reissueInvite(id: string, actor: AdminIdentity): Promise<I
   const token = randomToken(32);
   const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
 
-  // Clearing the password hash is what turns this into a reset: the old credential stops
-  // working immediately rather than remaining valid alongside the new link.
   await db()`
     UPDATE admin_users SET
       invite_token_hash = ${sha256(token)},
@@ -237,7 +196,6 @@ export async function reissueInvite(id: string, actor: AdminIdentity): Promise<I
   return { admin, inviteToken: token, expiresAt: expiresAt.toISOString() };
 }
 
-/** Active owners, used for the last-owner guard. */
 async function activeOwnerCount(): Promise<number> {
   const rows = await db()<{ count: string }[]>`
     SELECT count(*)::text AS count FROM admin_users WHERE role = 'owner' AND status = 'active'
@@ -245,14 +203,6 @@ async function activeOwnerCount(): Promise<number> {
   return Number(rows[0]?.count ?? "0");
 }
 
-/**
- * Rejects any change that would remove the last usable owner.
- *
- * Called before demotion, suspension and deletion. This is the check that makes the permission
- * system safe to operate: without it, one mis-click could leave the Website Manager with nobody
- * able to manage administrators or approve deployments, recoverable only by direct database
- * access.
- */
 async function guardLastOwner(target: AdminSummary, change: string): Promise<void> {
   if (target.role !== "owner" || target.status !== "active") return;
   if ((await activeOwnerCount()) > 1) return;
@@ -271,7 +221,6 @@ export async function updateAdmin(
   if (!target) throw notFound("That administrator");
 
   const isSelf = target.id === actor.id;
-  // Anyone may edit their own name and title; changing anyone else requires outranking them.
   if (!isSelf && !canManageRole(actor.role, target.role)) {
     throw badRequest("You cannot manage an administrator at or above your own level.");
   }
@@ -298,7 +247,6 @@ export async function updateAdmin(
       throw badRequest("Status must be either active or suspended.");
     }
     if (requested === "suspended") await guardLastOwner(target, "suspended");
-    // A reactivated account with no password returns to `invited`, not `active`.
     status =
       requested === "active" && target.invitePending
         ? "invited"
@@ -318,7 +266,6 @@ export async function updateAdmin(
     WHERE id = ${id}
   `;
 
-  // Suspension must take effect now, not when the cookie expires.
   if (status === "suspended") await revokeAllSessions(id);
 
   const updated = await getAdmin(id);
@@ -335,22 +282,10 @@ export async function deleteAdmin(id: string, actor: AdminIdentity): Promise<Adm
   }
   await guardLastOwner(target, "removed");
 
-  // Sessions cascade. Content authorship survives via the denormalised `*_by_email` columns.
   await db()`DELETE FROM admin_users WHERE id = ${id}`;
   return target;
 }
 
-// ─── Self-service ────────────────────────────────────────────────────────────
-
-/**
- * Changes one's own password.
- *
- * The current password is required even though the caller is already authenticated: it stops a
- * hijacked session from locking the real owner out by rotating the credential.
- *
- * Every *other* session is then revoked. The current one is deliberately kept so the
- * administrator is not signed out of the tab they are working in.
- */
 export async function changeOwnPassword(
   actor: AdminIdentity,
   currentPassword: unknown,
@@ -411,14 +346,6 @@ export async function adminCount(): Promise<number> {
   return Number(rows[0]?.count ?? "0");
 }
 
-// ─── Two-factor enrolment ────────────────────────────────────────────────────
-
-/**
- * Reads the stored TOTP state for the account settings screen.
- *
- * Returns only whether 2FA is on and how many recovery codes remain, never the secret or the
- * code digests.
- */
 export async function twoFactorStatus(
   userId: string,
 ): Promise<{ enabled: boolean; confirmedAt: string | null; recoveryCodesRemaining: number }> {
@@ -442,7 +369,6 @@ export async function twoFactorStatus(
   };
 }
 
-/** Verifies a password before a sensitive account change. */
 export async function verifyOwnPassword(userId: string, password: unknown): Promise<boolean> {
   const rows = await db()<{ password_hash: string | null }[]>`
     SELECT password_hash FROM admin_users WHERE id = ${userId}

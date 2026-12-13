@@ -14,18 +14,6 @@ import {
 } from "@/lib/cms/public-client";
 import { cn } from "@/lib/utils";
 
-/**
- * The ENICE news and changelog feed.
- *
- * One stream combining three content kinds, news entries, announcements and short updates ,
- * because that is how a reader wants to consume them, even though they are authored and managed
- * separately. The API merges and orders them (featured first, then newest); this route only
- * renders.
- *
- * Updates have no page of their own by design: a one-line "we launched a new service" note does
- * not warrant a URL, so it renders inline here and links onward only if it carries a call to
- * action.
- */
 const KIND_ICON = {
   news: Newspaper,
   announcement: Megaphone,
@@ -33,12 +21,10 @@ const KIND_ICON = {
   blog: Sparkles,
 } as const;
 
-/** The shared card treatment for a row, whether or not the row is a link. */
 const ROW_CLASSES = "panel group flex gap-4 p-5";
 
 function FeedRow({ entry }: { entry: FeedEntry }) {
   const Icon = KIND_ICON[entry.kind] ?? Newspaper;
-  // Only linkable kinds get a page; an update stays inline.
   const linkable = entry.kind !== "update";
 
   const inner = (
@@ -77,8 +63,6 @@ function FeedRow({ entry }: { entry: FeedEntry }) {
 
         {entry.excerpt && <p className="text-sm leading-relaxed text-bone-soft">{entry.excerpt}</p>}
 
-        {/* An update's call to action is its only navigation, so it is rendered as a real link
-            rather than relying on the row wrapper. */}
         {!linkable && entry.cta && (
           <a
             href={entry.cta.url}
@@ -88,8 +72,6 @@ function FeedRow({ entry }: { entry: FeedEntry }) {
           </a>
         )}
 
-        {/* The read affordance stays visible rather than appearing on hover: the row is one link,
-            and a touch user never produces the hover that used to reveal it. */}
         {linkable && (
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-bone-faint transition-colors group-hover:text-electric">
             Read more <ArrowUpRight aria-hidden className="h-3 w-3" />
@@ -156,7 +138,6 @@ function NewsPage() {
 
       <Section container="narrow" divider>
         {loading ? (
-          // The placeholders are decorative; the wait is not, so it is announced once.
           <div role="status" aria-label="Loading the news feed">
             <div className="space-y-4" aria-hidden>
               {[1, 2, 3, 4].map((index) => (
@@ -165,8 +146,6 @@ function NewsPage() {
             </div>
           </div>
         ) : entries.length === 0 ? (
-          // Deliberate, not broken: the same panel the feed rows use, so an empty feed still
-          // reads as a finished page.
           <Panel tone="quiet" className="flex flex-col items-center px-8 py-20 text-center">
             <span
               aria-hidden

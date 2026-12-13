@@ -6,14 +6,6 @@ import { Logo } from "../Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { isGroup, isLeaf, type NavEntry, type NavGroup, type NavItem } from "../navigation";
 
-// ─── Desktop menu ─────────────────────────────────────────────────────────────
-
-/**
- * A grouped nav entry and its panel.
- *
- * The panel is removed from the DOM when closed rather than hidden, so its links are never
- * reachable by Tab from the page behind it.
- */
 export function MenuButton({
   group,
   open,
@@ -30,7 +22,6 @@ export function MenuButton({
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-  // Escape returns focus to the trigger; otherwise focus is left stranded on a removed node.
   const closeAndRefocus = useCallback(() => {
     onClose();
     buttonRef.current?.focus();
@@ -126,20 +117,8 @@ export function MenuButton({
   );
 }
 
-// ─── Mobile navigation ────────────────────────────────────────────────────────
-
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * The mobile navigation.
- *
- * A purpose-built panel rather than the desktop bar at a smaller size: grouped navigation
- * entries are expandable inline, keeping the drawer organised and easy to use on touch screens.
- *
- * Implements the dialog contract by hand rather than pulling in Radix: Escape to close, focus
- * moved in on open and restored on close, Tab cycled within the panel, and the page behind it
- * inert and scroll-locked.
- */
 export function MobileNav({
   open,
   onClose,
@@ -165,8 +144,6 @@ export function MobileNav({
     const previousOverflow = documentElement.style.overflow;
     documentElement.style.overflow = "hidden";
 
-    // Focus the close control rather than the first link: it is the least destructive landing
-    // point, and it tells a screen-reader user immediately how to get out.
     const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 0);
 
     const onKeyDown = (e: KeyboardEvent) => {

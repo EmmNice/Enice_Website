@@ -26,14 +26,6 @@ import {
   StatusPill,
 } from "@/components/admin/primitives";
 
-/**
- * Account settings, the administrator's own security controls.
- *
- * Profile, password change, two-factor enrolment, recovery codes and active sessions with
- * sign-out-of-all-devices. Every sensitive action re-verifies the password server-side (changing
- * it, disabling 2FA, regenerating codes), so a hijacked session cannot quietly lower the account's
- * defences.
- */
 function SettingsScreen() {
   const { identity, refresh } = useAdmin();
   const toast = useToast();
@@ -358,7 +350,6 @@ function TwoFactorCard({
         )}
       </div>
 
-      {/* Enrolment dialog */}
       <Modal
         open={Boolean(enrolling)}
         onClose={() => setEnrolling(null)}
@@ -414,7 +405,6 @@ function TwoFactorCard({
         )}
       </Modal>
 
-      {/* Disable dialog — re-verifies the password. */}
       <Modal
         open={disableOpen}
         onClose={() => setDisableOpen(false)}
@@ -548,7 +538,6 @@ function SessionsCard({
   );
 }
 
-/** A readable device label from a user-agent string. */
 function shortAgent(userAgent: string | null): string {
   if (!userAgent) return "Unknown device";
   const browser = /Edg\//.test(userAgent)

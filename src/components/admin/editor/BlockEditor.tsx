@@ -1,26 +1,3 @@
-/**
- * The block editor.
- *
- * Produces an `EniceDoc`, an ordered list of typed blocks (see `src/lib/cms/doc.ts`). Each block
- * is edited by its own small component; inline formatting inside a block is handled by
- * `InlineEditable`. This split is the whole design: structure is explicit and never free-form
- * HTML, so the published article can be styled entirely by the design system, and an author can
- * never produce a layout that is off-brand.
- *
- * ## What makes it feel like a writing tool rather than a form
- *
- * - **Slash command.** Typing `/` in an empty paragraph opens the block menu, so a whole document
- *   can be written without the mouse.
- * - **Add-between.** A hairline "+" appears between any two blocks on hover.
- * - **Keyboard flow.** Enter in a list item adds the next item; Backspace in an empty block
- *   removes it and moves focus up. The common motions do not require reaching for a control.
- * - **Reorder and delete** live in a hover rail on each block, not in a modal.
- *
- * The value is controlled: the parent owns the `EniceDoc` and every edit calls `onChange` with a
- * new document, which is what lets the editor sit inside a form that also tracks dirty state and
- * autosaves.
- */
-
 import { useCallback, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2, type LucideIcon } from "lucide-react";
 import * as icons from "lucide-react";
@@ -48,8 +25,6 @@ import {
 import { cn } from "@/lib/utils";
 import { InlineEditable } from "./InlineEditable";
 import { Button, Select } from "../primitives";
-
-// ─── Block menu ──────────────────────────────────────────────────────────────
 
 function iconByName(name: string): LucideIcon {
   const registry = icons as unknown as Record<string, LucideIcon>;
@@ -97,8 +72,6 @@ function BlockMenu({
     </div>
   );
 }
-
-// ─── Per-block editors ───────────────────────────────────────────────────────
 
 interface BlockEditorProps<T extends DocBlock> {
   block: T;
@@ -173,7 +146,6 @@ function HeadingEditor({
 }
 
 function ListEditor({ block, onChange, onEmptyBackspace, autoFocus }: BlockEditorProps<ListBlock>) {
-  // A list manages Enter per item (adds a sibling), so the block-level onEnter is unused here.
   const setItem = (index: number, html: string) => {
     const items = [...block.items];
     items[index] = html;
@@ -497,9 +469,6 @@ function CalloutEditor({ block, onChange, autoFocus }: BlockEditorProps<CalloutB
   );
 }
 
-// ─── Block frame ─────────────────────────────────────────────────────────────
-
-/** Dispatches to the right editor and wraps it in the hover rail. */
 function BlockRow({
   block,
   index,
@@ -529,7 +498,6 @@ function BlockRow({
 
   return (
     <div className="group/block relative">
-      {/* Reorder + delete rail, revealed on hover. Absolute so it does not shift the content. */}
       <div className="absolute top-0 -left-9 flex flex-col items-center gap-0.5 opacity-0 transition-opacity group-hover/block:opacity-100">
         <button
           type="button"
@@ -596,7 +564,6 @@ function BlockRow({
         {block.type === "divider" && <hr className="border-border my-3 border-t-2" />}
       </div>
 
-      {/* Add-between affordance. */}
       <div className="relative flex h-0 items-center justify-center">
         <button
           type="button"
@@ -611,8 +578,6 @@ function BlockRow({
   );
 }
 
-// ─── The editor ──────────────────────────────────────────────────────────────
-
 export function BlockEditor({
   doc,
   onChange,
@@ -621,8 +586,6 @@ export function BlockEditor({
   onChange: (doc: EniceDoc) => void;
 }) {
   const [menuFor, setMenuFor] = useState<number | "end" | null>(null);
-  // The id of the block to focus after the next change, so a freshly inserted block receives the
-  // caret without the parent having to track refs.
   const focusNext = useRef<string | null>(null);
 
   const setBlocks = useCallback(
@@ -647,7 +610,6 @@ export function BlockEditor({
 
   const deleteBlock = (index: number) => {
     const blocks = doc.blocks.filter((_, i) => i !== index);
-    // Never leave a genuinely empty document with no place to type.
     setBlocks(blocks.length > 0 ? blocks : [createBlock("paragraph")]);
     focusNext.current = doc.blocks[Math.max(0, index - 1)]?.id ?? null;
   };
@@ -660,7 +622,6 @@ export function BlockEditor({
     setBlocks(blocks);
   };
 
-  // Enter at the end of a text block adds a paragraph after it.
   const splitBlock = (index: number) => insertAt(index + 1, "paragraph");
 
   return (
@@ -689,7 +650,6 @@ export function BlockEditor({
         </div>
       ))}
 
-      {/* Persistent add-block control at the end. */}
       <div className="relative mt-2">
         <button
           type="button"

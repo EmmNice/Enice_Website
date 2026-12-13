@@ -1,22 +1,3 @@
-/**
- * Cross-cutting reads: the dashboard snapshot and global search.
- *
- * Both exist to answer a question that spans every content type at once, which is why they live
- * apart from the per-entity repositories rather than being assembled by the client.
- *
- * The dashboard is deliberately **one request**. Letting the admin panel fetch counts, recent
- * items, upcoming posts and activity separately would mean eight round trips on every load, and
- * the numbers could disagree with each other because they were read at different moments.
- *
- * ## Scope
- *
- * This module used to reach into media, pages, administrators and the AI change queue, which made
- * it the most coupled file in the API, it imported from six other modules purely to fill in
- * dashboard tiles. The Website Manager is now a publishing tool: content and assistant knowledge.
- * Keeping those reads after their screens were removed would have meant `GET /dashboard` querying
- * tables nothing can edit, and it is what forced `storage` and `ai-manager` to stay in the bundle.
- */
-
 import type { ContentKind, DashboardSnapshot, SearchHit } from "../../../src/lib/cms/types";
 import { CONTENT_KIND_META, CONTENT_KINDS } from "../../../src/lib/cms/types";
 import { isDatabaseConfigured, db } from "../db";
@@ -24,13 +5,6 @@ import { recentActivity } from "../audit";
 import { contentCounts, lastPublishedAt, listContent, publishDueContent } from "./content";
 import { knowledgeStats } from "./knowledge";
 
-/**
- * Everything the dashboard renders, in one round trip.
- *
- * Scheduled content is promoted first, so the counts shown are the counts *after* anything due has
- * gone live, otherwise the dashboard could report a scheduled post that the public site is
- * already serving.
- */
 export async function dashboardSnapshot(): Promise<DashboardSnapshot> {
   await publishDueContent();
 
@@ -57,8 +31,6 @@ export async function dashboardSnapshot(): Promise<DashboardSnapshot> {
   const totalFor = (status: string) =>
     counts.filter((row) => row.status === status).reduce((sum, row) => sum + row.count, 0);
 
-  // Seeded with every kind at zero so the dashboard renders a complete grid before any content
-  // exists, an absent key would otherwise render as "undefined" in the UI.
   const byKind = Object.fromEntries(
     CONTENT_KINDS.map((kind) => [
       kind,
@@ -85,7 +57,6 @@ export async function dashboardSnapshot(): Promise<DashboardSnapshot> {
     upcoming: upcoming.items,
     activity,
     site: {
-      // Reaching this code at all means the database answered, so the API is healthy.
       apiHealthy: true,
       databaseConfigured: isDatabaseConfigured(),
       lastPublishedAt: published,
@@ -93,17 +64,6 @@ export async function dashboardSnapshot(): Promise<DashboardSnapshot> {
   };
 }
 
-// ─── Global search ───────────────────────────────────────────────────────────
-
-/**
- * Searches content and assistant knowledge, the two things the manager owns.
- *
- * Each area is queried in parallel and capped individually, so one area with thousands of rows
- * cannot crowd the other out of the result list.
- *
- * Ranking is by area relevance then recency: content first, because that is what an administrator
- * is usually looking for, and exact title matches ahead of body matches within it.
- */
 export async function globalSearch(rawQuery: string, limit = 30): Promise<SearchHit[]> {
   const query = rawQuery.trim();
   if (query.length < 2) return [];

@@ -33,19 +33,6 @@ import {
 } from "@/components/admin/primitives";
 import { ACTIVITY_LABELS } from "@/components/admin/activity-labels";
 
-/**
- * The dashboard.
- *
- * Answers the three questions an administrator opens the panel with: what is live, what is waiting
- * to go out, and what changed recently. Everything comes from a single `GET /api/cms/dashboard` ,
- * see `dashboardSnapshot()` for why it is one request rather than eight.
- *
- * It used to also report media storage, page counts, administrator counts and the AI review queue.
- * Those screens are gone, and a tile reporting a subsystem you cannot open is just noise, so the
- * panel now reports only what it can act on. That is also what let `repo/insights.ts` stop importing
- * half the API.
- */
-
 const KIND_ICONS = {
   blog: FileText,
   announcement: Megaphone,
@@ -145,7 +132,6 @@ function DashboardPage() {
             />
           </div>
 
-          {/* Per-kind counts double as the primary navigation into each library. */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(Object.keys(KIND_ICONS) as (keyof typeof KIND_ICONS)[]).map((kind) => {
               const meta = CONTENT_KIND_META[kind];
@@ -258,7 +244,6 @@ function DashboardPage() {
   );
 }
 
-/** A compact list of content rows, linking straight into the editor. */
 function ContentRows({
   items,
   empty,

@@ -1,32 +1,8 @@
-/**
- * The public site's design-system primitives.
- *
- * ## Why these exist
- *
- * Every band on the site used to style itself: a survey found eight different section paddings,
- * five container widths, four grid-line colours and 31 spellings of the near-black background.
- * The page read as a stack of individually-designed sections rather than one product, and any
- * change to the rhythm meant editing twenty files.
- *
- * These components own that vocabulary instead. A section declares *what it is*, a band, a
- * heading group, a card, a primary action, and the system decides the spacing, radius, border
- * opacity and type scale. There is deliberately no prop for padding, colour or font size.
- *
- * ## Separation without bands
- *
- * The site is one continuous near-black environment, so sections are separated by rhythm,
- * hairlines and a slight surface lift, not by alternating light and dark blocks. `tone`
- * therefore offers only `canvas` (the default) and `recessed`, which is a ~3% lift used
- * sparingly for a band that genuinely needs to sit back.
- */
-
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StyledText } from "./StyledText";
-
-// ─── Container ────────────────────────────────────────────────────────────────
 
 type ContainerWidth = "page" | "narrow" | "prose";
 
@@ -36,10 +12,6 @@ const CONTAINER_CLASS: Record<ContainerWidth, string> = {
   prose: "page-shell-prose",
 };
 
-/**
- * The central content grid. `page` is the default 80rem column; `narrow` (64rem) is for
- * single-column editorial content and `prose` (46rem) for long-form reading.
- */
 export function Container({
   width = "page",
   className,
@@ -51,8 +23,6 @@ export function Container({
 }) {
   return <div className={cn(CONTAINER_CLASS[width], className)}>{children}</div>;
 }
-
-// ─── Section ──────────────────────────────────────────────────────────────────
 
 type SectionSpacing = "default" | "tight" | "loose" | "none";
 type SectionTone = "canvas" | "recessed";
@@ -66,17 +36,11 @@ const SPACING_CLASS: Record<SectionSpacing, string> = {
 
 export interface SectionProps {
   id?: string;
-  /** Vertical rhythm. Fluid; never hand-tuned per breakpoint. */
   spacing?: SectionSpacing;
-  /** `recessed` lifts the surface ~3%. Use rarely, the page should read as continuous. */
   tone?: SectionTone;
-  /** A hairline that fades at both ends, for an editorial break with no colour change. */
   divider?: boolean;
-  /** Ambient blue lighting. `center` for a band opening, `spread` for a full-width field. */
   glow?: "none" | "center" | "spread";
-  /** The technical grid backdrop. */
   grid?: boolean;
-  /** Width of the inner container. Pass `null` to lay out the children yourself. */
   container?: ContainerWidth | null;
   className?: string;
   containerClassName?: string;
@@ -84,10 +48,6 @@ export interface SectionProps {
   children: ReactNode;
 }
 
-/**
- * One band of the page. Owns vertical rhythm, the container, and any decorative backdrop ,
- * all of which are `aria-hidden` and pointer-transparent so they never affect the reading order.
- */
 export function Section({
   id,
   spacing = "default",
@@ -131,12 +91,6 @@ export function Section({
   );
 }
 
-// ─── Headings ─────────────────────────────────────────────────────────────────
-
-/**
- * A small uppercase label. Blue by default, this is the one place the electric accent appears on
- * nearly every page, which is exactly the "small highlight" the accent is reserved for.
- */
 export function Eyebrow({
   children,
   muted = false,
@@ -155,14 +109,6 @@ export function Eyebrow({
   );
 }
 
-/**
- * The standard section opening: label, heading, supporting copy.
- *
- * Headings render at the `type-h2` role and accept the CMS `**bold**` / `[[highlight]]` syntax,
- * so an edited heading keeps its emphasis. `level` exists so a band can sit correctly in the
- * document outline without changing how it looks, an `h3` inside an `h2` section still reads as
- * a section heading visually, which is what keeps the heading hierarchy honest.
- */
 export function SectionIntro({
   eyebrow,
   heading,
@@ -217,12 +163,6 @@ export function SectionIntro({
   );
 }
 
-// ─── Surfaces ─────────────────────────────────────────────────────────────────
-
-/**
- * The single card treatment. `interactive` adds a tonal hover, colour and border only, never a
- * lift, so a grid of cards does not bob as the pointer crosses it.
- */
 export function Panel({
   as: Tag = "div",
   tone = "default",
@@ -253,16 +193,6 @@ export function Panel({
   );
 }
 
-/**
- * A grid whose cells are separated by exact 1px hairlines.
- *
- * Children sit on the border colour and paint their own background. Because the section behind
- * them may be `recessed`, cells inherit `bg-background` by default and can be overridden.
- *
- * Cards stack on a phone and pick up columns from `sm`. This deliberately does NOT become a
- * horizontal swipe row: an earlier version did, and it trapped vertical scrolling on Android ,
- * see the note on `.card-row` in `styles.css`.
- */
 export function HairlineGrid({
   columns = 3,
   className,
@@ -281,7 +211,6 @@ export function HairlineGrid({
   return <div className={cn("grid-hairline", cols, className)}>{children}</div>;
 }
 
-/** The small monospaced index that numbers a card within its grid. */
 export function CardIndex({ value }: { value: string | number }) {
   return (
     <span className="font-mono text-[11px] font-semibold tracking-[0.22em] text-bone-faint">
@@ -290,9 +219,6 @@ export function CardIndex({ value }: { value: string | number }) {
   );
 }
 
-/**
- * A bordered icon tile. Accent-tinted, at the small scale the accent is meant for.
- */
 export function IconTile({
   icon: Icon,
   size = "md",
@@ -319,24 +245,11 @@ export function IconTile({
   );
 }
 
-// ─── Actions ──────────────────────────────────────────────────────────────────
-
 type CtaVariant = "primary" | "secondary" | "ghost";
 type CtaSize = "sm" | "md" | "lg";
 
 const SIZE_CLASS: Record<CtaSize, string> = { sm: "btn-sm", md: "", lg: "btn-lg" };
 
-/**
- * A call to action.
- *
- * Resolves its own element: an in-app path becomes a TanStack `Link` (client navigation, no full
- * reload) and anything else an anchor with the right `rel`. The homepage hero previously used raw
- * `<a href="/portfolio">` for both CTAs, which tore down and rebooted the whole application on
- * the most-clicked link on the site.
- *
- * `icon` is limited to the two arrows the brand uses: forward for "continue here", up-right for
- * "this goes somewhere else".
- */
 export function Cta({
   to,
   variant = "primary",
@@ -375,13 +288,10 @@ export function Cta({
     </>
   );
 
-  // Site-relative paths get client-side routing; hashes, mailto:, tel: and absolute URLs do not.
   const isInternal = to.startsWith("/") && !to.startsWith("//");
 
   if (isInternal) {
     return (
-      // TanStack validates `to` against the generated route tree. CMS-editable URLs are strings,
-      // so the cast is unavoidable; an unknown path renders and simply 404s, which is correct.
       <Link to={to as "/"} className={classes} {...rest}>
         {body}
       </Link>
@@ -402,9 +312,6 @@ export function Cta({
   );
 }
 
-/**
- * A quieter text link with a trailing arrow, for "see all" affordances beside a heading.
- */
 export function TextLink({
   to,
   children,
@@ -443,13 +350,6 @@ export function TextLink({
   );
 }
 
-// ─── Data display ─────────────────────────────────────────────────────────────
-
-/**
- * A label/value pair, as used for product facts and capability tiles.
- *
- * Values are tabular-figured so a row of them aligns on the digits rather than drifting.
- */
 export function Metric({
   label,
   value,
@@ -476,12 +376,6 @@ export function Metric({
   );
 }
 
-/**
- * A small pill for state and category.
- *
- * `positive` is the one accent on the site that is not the brand blue and is reserved for genuine
- * availability signals, it must never be used to assert a status nothing has checked.
- */
 export function Tag({
   children,
   tone = "neutral",

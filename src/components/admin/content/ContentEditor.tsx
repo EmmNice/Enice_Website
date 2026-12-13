@@ -1,26 +1,3 @@
-/**
- * The content editor, the writing surface for all four kinds.
- *
- * ## Layout
- *
- * A three-mode workspace (Write / Preview / SEO) with a persistent metadata sidebar. Write is the
- * block editor with the title above it; Preview is the shared `ArticleView` at desktop/mobile
- * widths; SEO is the metadata panel with live snippet previews. The sidebar carries publishing
- * controls, the cover image, author, category and tags, the things you set once and glance at,
- * kept out of the writing column.
- *
- * ## Save model
- *
- * The whole item is one piece of local state; every field edits it and marks the form dirty. Save
- * is explicit (and also fired by ⌘S), and the sidebar shows dirty state so nothing is lost
- * silently. A new item is created on first save and the route swapped to the edit URL, so the rest
- * of the session is an update against a real id.
- *
- * Publishing a dirty item saves first, so "Publish" never ships a stale version. Optimistic
- * concurrency (`expectedRevision`) means two people editing at once get a clear conflict rather
- * than a silent overwrite.
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -80,7 +57,6 @@ import {
 
 type Mode = "write" | "preview" | "seo";
 
-/** The editable shape held in state. A superset of the fields the API round-trips. */
 interface Draft {
   title: string;
   slug: string;
@@ -164,14 +140,11 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [suggestedCategories, setSuggestedCategories] = useState<string[]>([]);
 
-  // The current draft, mirrored into a ref so the ⌘S handler and the unload guard read the latest
-  // value without being re-bound on every keystroke.
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
-  // ── Load ──
   useEffect(() => {
     if (isNew) {
       setDraft(emptyDraft());
@@ -204,7 +177,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
     setDirty(true);
   }, []);
 
-  // ── Save ──
   const save = useCallback(
     async (options: { silent?: boolean } = {}): Promise<ContentItem | null> => {
       const current = draftRef.current;
@@ -239,7 +211,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
         setDirty(false);
         setSavedAt(new Date());
         if (!options.silent) toast.success("Draft created");
-        // Swap the URL to the edit route without a reload, so subsequent saves are updates.
         void navigate({ to: `/office-dc5zk6/content/${segment}/${created.id}`, replace: true });
         return created;
       } catch (caught) {
@@ -256,7 +227,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
     [item, kind, segment, navigate, toast],
   );
 
-  // ⌘S / Ctrl+S saves.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
@@ -268,7 +238,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [save, can]);
 
-  // Warn before leaving with unsaved changes.
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (dirtyRef.current) {
@@ -282,7 +251,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
 
   const transition = useCallback(
     async (status: ContentStatus, scheduledFor?: string | null) => {
-      // Save pending edits first, so a transition never ships a stale version.
       let target = item;
       if (dirtyRef.current || !target) {
         target = await save({ silent: true });
@@ -357,7 +325,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
 
   return (
     <div>
-      {/* Sticky editor header */}
       <div className="border-border bg-background/85 sticky top-14 z-20 -mx-4 mb-6 border-b px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -419,7 +386,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        {/* Main column */}
         <div className="min-w-0">
           {mode === "write" && (
             <Card className="p-6 sm:p-8">
@@ -468,7 +434,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
           )}
         </div>
 
-        {/* Sidebar */}
         <aside className="space-y-4">
           {item && (
             <Card className="p-4">
@@ -589,7 +554,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
             </div>
           </Card>
 
-          {/* Kind-specific extras: CTA, dates, featured, icon. */}
           <ExtrasFields
             kind={kind}
             extras={draft.extras}
@@ -614,7 +578,6 @@ export function ContentEditor({ kind, itemId }: { kind: ContentKind; itemId: str
   );
 }
 
-/** Tag input: type-and-Enter to add, backspace on an empty field removes the last. */
 function TagEditor({
   tags,
   onChange,

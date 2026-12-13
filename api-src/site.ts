@@ -1,27 +1,3 @@
-/**
- * Vercel serverless function, `/api/site/*`
- *
- * The public, read-only face of the Website Manager. This is what the ENICE website itself calls
- * to render published content. It replaces the direct Sanity queries the blog used to make from
- * the browser.
- *
- * Three properties distinguish it from `/api/cms`:
- *
- * 1. **No authentication.** Everything here is already public. There is no session, no CSRF, and
- *    no code path that can read a draft, `publishedOnly` is hard-coded true at every call site
- *    rather than driven by a parameter, so there is no flag for an attacker to flip.
- *
- * 2. **Cacheable.** Responses carry `s-maxage` with `stale-while-revalidate`, so Vercel's edge
- *    serves the vast majority of reads without invoking a function or touching Postgres. A
- *    corporate site's content changes a few times a week and is read constantly; caching is the
- *    difference between one database query per visitor and one per minute.
- *
- * 3. **It degrades instead of failing.** If `DATABASE_URL` is absent or Postgres is unreachable,
- *    every endpoint answers `200` with empty collections and `degraded: true`. The marketing site
- *    must not show an error page because the CMS is having a bad day, an empty blog list is a
- *    far better outcome, and the rest of the site is unaffected.
- */
-
 import type { ContentKind } from "../src/lib/cms/types";
 import { CONTENT_KINDS } from "../src/lib/cms/types";
 import { SITE_URL } from "../src/lib/site";
@@ -48,14 +24,6 @@ import {
   publishDuePages,
 } from "./lib/repo/website";
 
-/**
- * Promotes scheduled posts whose time has come, on the way into a public read.
- *
- * A scheduled post has to go live when its time arrives, not when somebody happens to open the
- * dashboard, so the public read path does the promotion itself. The work is one indexed `UPDATE`,
- * and it is skipped for a minute after the last run, which keeps a busy site from paying for it on
- * every request.
- */
 let lastContentPublishAt = 0;
 async function publishDueContentThrottled(): Promise<void> {
   const now = Date.now();
@@ -64,32 +32,15 @@ async function publishDueContentThrottled(): Promise<void> {
   try {
     await publishDueContent();
   } catch (error) {
-    // A public read must still serve the site if the promotion fails; the next read retries.
     console.error("[site] could not publish due content:", error);
   }
 }
 
-/**
- * Edge cache policy.
- *
- * `s-maxage` applies to the shared CDN cache only; `max-age=0` keeps browsers asking, so a
- * publish is visible on reload rather than being pinned in someone's local cache for an hour.
- * `stale-while-revalidate` means the one request that arrives after expiry is still served
- * instantly from cache while the refresh happens behind it.
- *
- * These are kept deliberately short. This is a CMS: an administrator who changes a heading and
- * reloads expects to see it, not to wait out a five-minute edge cache. A ~15s window still
- * absorbs traffic bursts (many hits collapse onto one origin fetch) while making an edit visible
- * almost immediately. `stale-while-revalidate` is small for the same reason, a long tail would
- * keep serving the pre-edit copy well after the change.
- */
 const CACHE_CONTENT = "public, max-age=0, s-maxage=15, stale-while-revalidate=30";
-/** Settings and sections are needed by every page; same short freshness so edits show quickly. */
 const CACHE_SETTINGS = "public, max-age=0, s-maxage=15, stale-while-revalidate=30";
 
 const router = new Router<null>();
 
-/** Site-wide SEO defaults, for resolving each item's metadata. */
 async function seoContext() {
   const settings = await getSettings();
   return { siteUrl: SITE_URL, defaults: settings.seo ?? FALLBACK_SEO_DEFAULTS };
@@ -99,21 +50,11 @@ function kindParam(value: string): ContentKind {
   return enumValue(value, CONTENT_KINDS, "Content type");
 }
 
-// ─── Bootstrap ───────────────────────────────────────────────────────────────
-
-/**
- * Everything the site chrome needs: navigation, footer, design tokens and any live announcement.
- *
- * One request rather than three, because the header and footer render on every page and three
- * round trips on first paint is three chances to be slow.
- */
 router.add("GET /bootstrap", async ({ res }) => {
   res.setHeader("Cache-Control", CACHE_SETTINGS);
 
   const [settings, sections] = await Promise.all([getSettings(), listSections()]);
 
-  // Only sections that are both published and switched on are exposed. An administrator hiding a
-  // band must remove it from the payload entirely, not merely from the render.
   const visible = sections
     .filter((section) => section.visible && section.status === "published")
     .map((section) => ({
@@ -132,8 +73,6 @@ router.add("GET /bootstrap", async ({ res }) => {
   });
 
   const now = Date.now();
-  // A window-bounded announcement is only live inside its window. Filtering here rather than in
-  // the client means an expired notice is never sent to a browser at all.
   const live = announcements.items.filter((item) => {
     const startsAt = item.extras.startsAt ? Date.parse(item.extras.startsAt) : null;
     const endsAt = item.extras.endsAt ? Date.parse(item.extras.endsAt) : null;
@@ -163,8 +102,6 @@ router.add("GET /bootstrap", async ({ res }) => {
   };
 });
 
-// ─── Collections ─────────────────────────────────────────────────────────────
-
 router.add("GET /content/:kind", async ({ res, params, query }) => {
   res.setHeader("Cache-Control", CACHE_CONTENT);
   const kind = kindParam(params.kind);
@@ -183,18 +120,10 @@ router.add("GET /content/:kind", async ({ res, params, query }) => {
   return {
     items: items.map((item) => ({ ...item, url: publicPath(kind, item.slug) })),
     total,
-    // Derived from what is actually published, so a filter bar never offers an empty category.
     categories: [...new Set(items.map((item) => item.category).filter(Boolean))],
   };
 });
 
-/**
- * The combined news feed: news entries, updates and announcements in one reverse-chronological
- * stream.
- *
- * This is what makes the Updates manager useful without giving every short notice its own page ,
- * they appear here alongside the longer entries.
- */
 router.add("GET /feed", async ({ res, query }) => {
   await publishDueContentThrottled();
   res.setHeader("Cache-Control", CACHE_CONTENT);
@@ -222,7 +151,6 @@ router.add("GET /feed", async ({ res, query }) => {
       publishedAt: item.publishedAt,
       readingMinutes: item.readingMinutes,
     }))
-    // Featured entries pin to the top; everything else is newest-first.
     .sort((a, b) => {
       if (a.featured !== b.featured) return a.featured ? -1 : 1;
       return Date.parse(b.publishedAt ?? "") - Date.parse(a.publishedAt ?? "");
@@ -232,14 +160,11 @@ router.add("GET /feed", async ({ res, query }) => {
   return { entries, total: entries.length };
 });
 
-// ─── Single item ─────────────────────────────────────────────────────────────
-
 router.add("GET /content/:kind/:slug", async ({ res, params }) => {
   await publishDueContentThrottled();
   res.setHeader("Cache-Control", CACHE_CONTENT);
   const kind = kindParam(params.kind);
 
-  // `publishedOnly` is fixed true. There is deliberately no query parameter that relaxes it.
   const item = await getContentBySlug(kind, params.slug, true);
   if (!item) throw notFound("That article");
 
@@ -268,14 +193,6 @@ router.add("GET /content/:kind/:slug", async ({ res, params }) => {
   };
 });
 
-// ─── Managed pages ───────────────────────────────────────────────────────────
-
-/**
- * A managed page's content and SEO by path.
- *
- * Built-in React routes call this to pick up their editable sections and SEO overrides; a page
- * created entirely in the Website Manager is rendered by the catch-all route from the same shape.
- */
 router.add("GET /page", async ({ res, query }) => {
   res.setHeader("Cache-Control", CACHE_SETTINGS);
   await publishDuePages();
@@ -295,7 +212,6 @@ router.add("GET /page", async ({ res, query }) => {
       path: page.path,
       title: page.title,
       summary: page.summary,
-      // Hidden sections are filtered out server-side, as with global sections.
       sections: page.sections.filter((section) => section.visible),
       publishedAt: page.publishedAt,
       updatedAt: page.updatedAt,
@@ -304,48 +220,17 @@ router.add("GET /page", async ({ res, query }) => {
   };
 });
 
-// ─── Sitemap data ────────────────────────────────────────────────────────────
-
-/**
- * Every published URL the CMS owns.
- *
- * Consumed by the prerender step at build time and available at runtime for sitemap generation,
- * so a newly published post becomes discoverable without anyone editing `public/sitemap.xml`.
- */
-/**
- * `sitemap.xml`, generated from the routes in code plus everything published in the CMS.
- *
- * This replaces a hand-maintained `public/sitemap.xml`, which listed only the static routes and
- * carried a fixed `lastmod`. The consequence was that publishing an article, the whole point of
- * the Website Manager, never told Google the page existed, and every stated modification date was
- * a lie. Serving it from a function means a post is discoverable the moment it is published, with
- * no rebuild.
- *
- * `lastmod` is the item's real `updatedAt`, which is what search engines actually use to decide
- * whether to recrawl. `changefreq` and `priority` are deliberately omitted: Google states it
- * ignores them, and inventing values adds noise to a file that should be trustworthy.
- *
- * If the database is unreachable, the static routes are still emitted. A partial sitemap is far
- * better than a 500, which would tell a crawler the site is broken.
- */
-/**
- * The routes defined in code. A route marked `noindex` is excluded, listing a page in the sitemap
- * while telling robots to skip it is contradictory.
- */
 function staticEntries(): { url: string; lastmod?: string }[] {
   return Object.entries(PAGE_SEO)
     .filter(([, seo]) => !seo.robots?.includes("noindex"))
     .map(([path]) => ({ url: canonicalUrl(path) }));
 }
 
-/** Routes only, for when the database cannot be read. Always valid, never empty. */
 function staticSitemap(): string {
   return renderSitemap(staticEntries());
 }
 
 function renderSitemap(entries: { url: string; lastmod?: string }[]): string {
-  // De-duplicate, keeping the first occurrence, so a managed page at a static route cannot appear
-  // twice, a duplicate <loc> makes the document invalid to some validators.
   const seen = new Set<string>();
   const unique = entries.filter((entry) => {
     if (seen.has(entry.url)) return false;
@@ -391,7 +276,6 @@ async function buildSitemap(): Promise<string> {
           { title: item.title, excerpt: item.excerpt, image: item.coverImageUrl, path },
           context,
         );
-        // Honour a per-item or site-wide noindex, exactly as the page's own meta tags do.
         if (!seo.index) continue;
         entries.push({
           url: canonicalUrl(path),
@@ -399,7 +283,6 @@ async function buildSitemap(): Promise<string> {
         });
       }
 
-      // Managed pages the administrator created, which have no entry in PAGE_SEO.
       for (const page of pages) {
         if (page.status !== "published" || page.systemRoute) continue;
         const seo = resolveSeo(
@@ -407,7 +290,6 @@ async function buildSitemap(): Promise<string> {
           { title: page.title, excerpt: page.summary, path: page.path },
           context,
         );
-        // Match the page's own robots metadata, including the site-wide indexing switch.
         if (!seo.index) continue;
         entries.push({ url: canonicalUrl(page.path), lastmod: page.updatedAt ?? undefined });
       }
@@ -419,7 +301,6 @@ async function buildSitemap(): Promise<string> {
   return renderSitemap(entries);
 }
 
-/** XML-escapes text before placing it in a sitemap or RSS document. */
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -440,7 +321,6 @@ interface RssEntry {
   updatedAt: string;
 }
 
-/** Standards-based feed for crawlers, feed readers, and content-discovery services. */
 function renderRssFeed(entries: readonly RssEntry[]): string {
   const newest = entries[0]?.updatedAt ?? entries[0]?.publishedAt;
   const lastBuildDate = newest
@@ -562,14 +442,6 @@ router.add("GET /urls", async ({ res }) => {
   return { urls: entries };
 });
 
-// ─── Handler ─────────────────────────────────────────────────────────────────
-
-/**
- * Empty-but-valid payloads for when storage is unavailable.
- *
- * Shaped identically to the real responses so the client needs no special case: it renders an
- * empty state, which is exactly what it would do for a site with no content yet.
- */
 function degradedPayload(path: string): Record<string, unknown> {
   const base = { degraded: true };
   if (path === "/bootstrap") {
@@ -586,19 +458,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const { path, query } = resolveRequestPath(req, "/api/site");
   const method = (req.method ?? "GET").toUpperCase();
 
-  // Read-only by construction. Rejecting other verbs up front means no handler has to consider
-  // the possibility of a write.
   if (method !== "GET" && method !== "HEAD") {
     res.setHeader("Cache-Control", "no-store");
     res.status(405).json({ ok: false, error: "This endpoint is read-only." });
     return;
   }
 
-  // The sitemap is handled ahead of everything below because it is the one response that is not
-  // JSON. Falling into the degraded or error paths would emit a JSON body under an XML content
-  // type, an unparseable sitemap, which is worse for search engines than a stale one. It builds
-  // its own content and never throws: with no database, or a failure while reading it, the static
-  // routes are still served.
   if (path === "/sitemap") {
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Cache-Control", CACHE_CONTENT);
@@ -629,8 +494,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   try {
     if (!isDatabaseConfigured()) {
-      // Short cache rather than none: a site awaiting configuration should not send every
-      // visitor's request through to a function that will do nothing.
       res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30");
       res.status(200).json({ ok: true, ...degradedPayload(path) });
       return;
@@ -658,8 +521,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return;
     }
 
-    // Anything unexpected, including Postgres being unreachable, degrades rather than serving
-    // a 500 into the public site. The cause is logged for diagnosis.
     console.error(`[api/site:${ref}] falling back to a degraded response:`, error);
     res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15");
     res.status(200).json({ ok: true, ...degradedPayload(path), ref });

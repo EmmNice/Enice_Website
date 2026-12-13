@@ -1,18 +1,3 @@
-/**
- * Vercel serverless function, POST /api/contact
- *
- * Forwards a contact submission to corporate@enicehq.com via Resend, with the sender's
- * address as `Reply-To` so the team can reply straight from their inbox. The sender also
- * gets an automatic acknowledgement.
- *
- * Serves both the homepage section and the full /contact page. `company` and `inquiry` are
- * optional here because the homepage form asks only for what is needed to reply; the fuller
- * page requires them client-side.
- *
- * CSRF: the endpoint is intentionally public and unauthenticated and reads no cookies, so
- * there is no ambient credential for a cross-site request to abuse. Abuse is handled by the
- * honeypot, the timing gate and the rate limiters below.
- */
 import {
   clientIp,
   createRateLimiter,
@@ -30,10 +15,6 @@ import { contactFormSender, groupSender, INTERNAL_RECIPIENT } from "../src/lib/e
 
 const TO = INTERNAL_RECIPIENT;
 
-// Layered so that correcting a typo is never punished: a high ceiling guards against
-// hammering, while the strict per-IP and per-address limits apply only once a submission is
-// well-formed and about to send mail. All are in-memory and therefore per-instance, they
-// reset on cold start and are not shared across Vercel instances.
 const tooManyRequests = createRateLimiter(30, 10 * 60 * 1000);
 const tooManySends = createRateLimiter(5, 10 * 60 * 1000);
 const tooManyForEmail = createRateLimiter(3, 60 * 60 * 1000);
@@ -48,14 +29,12 @@ type Submission = {
   source: string;
 };
 
-/** What happened to the "keep me updated" opt-in, reported in the notification email. */
 type UpdatesOutcome = "not_requested" | "subscribed" | "already_subscribed" | "failed";
 
 function readField(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-/** Mirrors `validateContact` in src/lib/contact.ts for the fields the server insists on. */
 function validate(fields: Submission): Record<string, string[]> {
   const errors: Record<string, string[]> = {};
   if (fields.name.length < 2) errors.name = ["Please enter your name."];
@@ -161,15 +140,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     const body = parseJsonBody(req.body);
 
-    // Honeypot: a hidden field only a bot would fill. Answering 200 without sending makes a
-    // rejected submission indistinguishable from a successful one.
     if (readField(body.website, 200).length > 0) {
       console.warn(`[api/contact:${ref}] honeypot triggered — discarding submission.`);
       res.status(200).json({ ok: true });
       return;
     }
 
-    // Timing gate: a genuine person cannot complete this form in under two seconds.
     const startedAt = Number(body.startedAt);
     if (Number.isFinite(startedAt) && Date.now() - startedAt < 2_000) {
       console.warn(`[api/contact:${ref}] submitted too fast — discarding submission.`);
@@ -195,15 +171,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
 
-    // Only now, with a well-formed submission, spend the strict budgets.
     if (tooManySends(ip) || tooManyForEmail(fields.email)) {
       res.status(429).json({ ok: false, error: "Too many requests. Please try again later." });
       return;
     }
 
-    // Opt-in is handled before the notification is composed so its outcome can be reported
-    // in the email. It is deliberately best-effort: failing to add someone to a mailing list
-    // must never stop their message reaching the team.
     let updatesOutcome: UpdatesOutcome = "not_requested";
     if (fields.updates) {
       try {
@@ -224,36 +196,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       ? `Contact: ${fields.inquiry || "General"} — ${fields.name} (${fields.company})`
       : `Contact: ${fields.inquiry || "General"} — ${fields.name}`;
 
-    /*
-     * The notification is the one delivery that matters; it is awaited and its failure is
-     * reported, because a message the team never receives must not look like a success.
-     *
-     * Two failure shapes, two answers. An unconfigured provider (missing key, or a plan without
-     * API access) is OUR fault and will not fix itself on a retry, so it answers 503 with the
-     * direct address, the same outcome the old missing-RESEND_API_KEY check produced. A refused
-     * message is 502.
-     */
     try {
       await provider.send({
-        /*
-         * Sent from the fixed `noreply@enicehq.com`, deliberately unchanged.
-         *
-         * enicehq.com is the only domain ENICE has verified, so the enquiry cannot be sent as the
-         * visitor's own address, mail may only leave under a domain proven by DKIM/SPF. Putting the
-         * visitor's name in the From display name instead was tried and rejected: the form
-         * notification is an automated message and should read as one. Who wrote in is in the
-         * subject line and in the body, and `replyTo` below is their address, so replying from the
-         * team's inbox reaches them directly.
-         */
         from: contactFormSender(),
         to: TO,
         replyTo: fields.email,
         subject,
         html: notificationHtml(fields, updatesOutcome),
-        // Machine-generated, so a holiday responder on the team mailbox cannot answer it and a
-        // helpdesk watching that mailbox does not log it as a customer email.
         headers: AUTO_GENERATED_HEADERS,
-        // Makes a retried submission safe on providers that honour it.
         idempotencyKey: `contact-notification-${ref}`,
       });
     } catch (err) {
@@ -275,45 +225,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
 
-    // The sender's acknowledgement is best-effort: the team already has the message, so a
-    // failure here must not be reported as a failed submission.
     try {
       await provider.send({
         from: groupSender(),
         to: fields.email,
-        /*
-         * Deliberately NO Reply-To: this is a receipt, not a conversation.
-         *
-         * It used to say "reply directly to this email" while being sent from `noreply@` with no
-         * Reply-To, so a reply reached a mailbox nobody reads, the invitation was simply false.
-         *
-         * Of the two ways to make it true, ENICE chose to keep the email one-way: its whole job is
-         * to tell someone their message arrived. The team answers from the notification copy
-         * instead, where Reply-To is already the sender's own address, so the visitor gets a real
-         * reply from a real person, through the company's normal process, rather than a thread on
-         * an unwatched mailbox.
-         *
-         * The body no longer offers an address either. A confirmation is not the place to publish
-         * the mailbox that receives the submissions: it is an internal notification address, and
-         * printing it in mail sent to anyone who fills in a form turns it into a spam target and
-         * teaches people to route enquiries around the form that records them.
-         *
-         * So the email says only: we received it, this is automated, do not reply.
-         *
-         * If a Reply-To is ever added here, the "do not reply" line in `acknowledgementHtml` has to
-         * go in the same change.
-         */
         subject: "We received your message",
         html: acknowledgementHtml(fields.name),
-        /*
-         * The other half of "this mailbox is not monitored".
-         *
-         * Saying it in the body tells a human; these headers tell a machine. Without them a visitor
-         * whose address has an out-of-office or a ticketing autoresponder answers this receipt, the
-         * answer arrives at an unread `noreply@`, and the moment anything of ours ever replies
-         * automatically the two sides loop. It also stops "We received your message" opening a
-         * spurious ticket in the recipient's own helpdesk.
-         */
         headers: AUTO_REPLY_HEADERS,
         idempotencyKey: `contact-ack-${ref}`,
       });

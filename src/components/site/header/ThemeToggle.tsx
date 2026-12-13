@@ -8,7 +8,6 @@ function currentTheme(): SiteTheme {
   return document.documentElement.classList.contains("theme-light") ? "light" : "dark";
 }
 
-/** Persistent, accessible public-site theme control. The CMS deliberately does not use it. */
 export function ThemeToggle({
   compact = false,
   onToggle,

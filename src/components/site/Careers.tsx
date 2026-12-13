@@ -2,13 +2,6 @@ import { Cta, Eyebrow, Section } from "./primitives";
 import { StyledText } from "./StyledText";
 import { useSectionFields, fieldText } from "@/lib/cms/use-section";
 
-/**
- * The closing hiring band, editable through the `home.careers` section.
- *
- * Centred and deliberately sparse, it is the one place on the page that asks for nothing but
- * attention, and the ambient light is what separates it from the contact form beneath rather than
- * a background colour change.
- */
 export function Careers() {
   const careers = useSectionFields("home.careers");
 

@@ -1,23 +1,3 @@
-/**
- * Client for the private admin API (`/api/cms/*`).
- *
- * ## The three things this layer exists to get right
- *
- * 1. **CSRF.** The session lives in an `HttpOnly` cookie the browser attaches automatically, which
- *    means a request is authenticated whether or not the app intended it. Every mutating call must
- *    therefore also carry the CSRF token in a header. Doing that here, once, is the only way to be
- *    sure no call site forgets, a forgotten header is a 403 in development and a security hole in
- *    a variant that "helpfully" omits the check.
- *
- * 2. **Two-factor state.** A session that has passed the password stage but not the TOTP stage is
- *    rejected with `code: "mfa_required"`. That must resume the second factor, *not* log the user
- *    out, treating it as a generic 401 would discard the partial progress and loop them.
- *
- * 3. **Errors that read like sentences.** Every failure resolves to a `CmsError` carrying the
- *    server's own wording, so a screen can render the actual reason ("Someone else saved this
- *    while you were editing") instead of "Request failed".
- */
-
 import type {
   ContentItem,
   ContentKind,
@@ -35,14 +15,6 @@ const BASE = "/api/cms";
 const CSRF_COOKIE = "enice_admin_csrf";
 const CSRF_HEADER = "x-enice-csrf";
 
-// ─── Errors ──────────────────────────────────────────────────────────────────
-
-/**
- * A failed request.
- *
- * `code` is the machine-readable discriminator (`mfa_required`, `conflict`,
- * `missing_permission:content.publish`); `message` is what to show a person.
- */
 export class CmsError extends Error {
   constructor(
     readonly status: number,
@@ -54,12 +26,10 @@ export class CmsError extends Error {
     this.name = "CmsError";
   }
 
-  /** The session is gone entirely and the login screen is the only way forward. */
   get isUnauthenticated(): boolean {
     return this.status === 401 && this.code !== "mfa_required";
   }
 
-  /** The password stage succeeded but the second factor is outstanding. */
   get needsSecondFactor(): boolean {
     return this.code === "mfa_required";
   }
@@ -68,26 +38,15 @@ export class CmsError extends Error {
     return this.status === 403 && this.code.startsWith("missing_permission");
   }
 
-  /** A concurrent edit, a duplicate slug, or an invalid workflow transition. */
   get isConflict(): boolean {
     return this.status === 409;
   }
 
-  /** A missing environment variable rather than anything the user did wrong. */
   get isNotConfigured(): boolean {
     return this.status === 503 || this.code === "not_configured";
   }
 }
 
-// ─── Core transport ──────────────────────────────────────────────────────────
-
-/**
- * Reads the CSRF token from its cookie.
- *
- * Deliberately read at call time rather than cached: the server reissues the cookie on session
- * refresh, and a stale cached value would start failing after a long-lived tab's session slid
- * forward.
- */
 function csrfToken(): string {
   if (typeof document === "undefined") return "";
   for (const part of document.cookie.split(";")) {
@@ -100,7 +59,6 @@ function csrfToken(): string {
   return "";
 }
 
-/** Requests are abandoned rather than left pending forever. */
 const TIMEOUT_MS = 30_000;
 
 async function request<T>(
@@ -115,7 +73,6 @@ async function request<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
-  // Attached for every non-idempotent verb. The server ignores it on GET.
   if (method !== "GET" && method !== "HEAD") {
     const token = csrfToken();
     if (token) headers[CSRF_HEADER] = token;
@@ -126,7 +83,6 @@ async function request<T>(
     response = await fetch(`${BASE}${path}`, {
       method,
       headers,
-      // `same-origin` is the default, but stating it makes the cookie dependency explicit.
       credentials: "same-origin",
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
@@ -150,7 +106,6 @@ async function request<T>(
   try {
     payload = text ? (JSON.parse(text) as Record<string, unknown>) : {};
   } catch {
-    // A non-JSON body means something upstream failed, a proxy error page, most likely.
     throw new CmsError(
       response.status,
       "The server returned an unexpected response. Please try again.",
@@ -175,7 +130,6 @@ const post = <T>(path: string, body?: unknown) => request<T>("POST", path, body 
 const patch = <T>(path: string, body: unknown) => request<T>("PATCH", path, body);
 const remove = <T>(path: string) => request<T>("DELETE", path);
 
-/** Builds a query string, omitting empty values so URLs stay readable. */
 function query(params: Record<string, string | number | boolean | undefined | null>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -185,8 +139,6 @@ function query(params: Record<string, string | number | boolean | undefined | nu
   const encoded = search.toString();
   return encoded ? `?${encoded}` : "";
 }
-
-// ─── Session and account ─────────────────────────────────────────────────────
 
 export interface AdminProfile {
   id: string;
@@ -217,12 +169,6 @@ export interface SessionState {
 export const auth = {
   session: () => get<SessionState>("/auth/session"),
 
-  /**
-   * Signs in with a password.
-   *
-   * Resolves with `mfaRequired: true` rather than throwing when a second factor is needed, that
-   * is a successful first step, not a failure, and the caller advances to the code prompt.
-   */
   login: (email: string, password: string) =>
     post<{ mfaRequired?: boolean; identity?: AdminProfile; csrfToken?: string }>("/auth/login", {
       email,
@@ -274,7 +220,6 @@ export const account = {
 
   startTwoFactor: () => post<{ secret: string; uri: string }>("/account/2fa/start"),
 
-  /** Returns the recovery codes, shown exactly once. */
   confirmTwoFactor: (code: string) =>
     post<{ enabled: boolean; recoveryCodes: string[] }>("/account/2fa/confirm", { code }),
 
@@ -285,16 +230,12 @@ export const account = {
     post<{ recoveryCodes: string[] }>("/account/2fa/recovery-codes", { password }),
 };
 
-// ─── Dashboard and search ────────────────────────────────────────────────────
-
 export const insights = {
   dashboard: () => get<DashboardSnapshot>("/dashboard"),
 
   search: (term: string, limit = 30) =>
     get<{ results: SearchHit[] }>(`/search${query({ q: term, limit })}`),
 };
-
-// ─── Content ─────────────────────────────────────────────────────────────────
 
 export interface ContentListParams {
   kind?: ContentKind;
@@ -329,7 +270,6 @@ export interface ContentDraftInput {
   tags?: string[];
   seo?: Record<string, unknown>;
   extras?: Record<string, unknown>;
-  /** Sent for optimistic concurrency; a mismatch returns 409. */
   revision?: number;
 }
 
@@ -366,8 +306,6 @@ export const content = {
     get<{ categories: string[]; tags: string[] }>(`/taxonomies${query({ kind })}`),
 };
 
-// ─── AI assistant knowledge base ─────────────────────────────────────────────
-
 export interface KnowledgeStats {
   total: number;
   active: number;
@@ -393,8 +331,6 @@ export const knowledge = {
 
   remove: (id: string) => remove<{ deleted: boolean; id: string }>(`/knowledge/${id}`),
 };
-
-// ─── PulsePay waitlist ───────────────────────────────────────────────────────
 
 export interface WaitlistQuery {
   search?: string;
@@ -426,10 +362,6 @@ export const waitlist = {
 
   remove: (id: string) => remove<{ deleted: boolean; id: string }>(`/waitlist/${id}`),
 
-  /**
-   * The export is a plain GET authenticated by the session cookie, so the browser can download it
-   * directly. Building the URL here keeps the filters identical to the table's.
-   */
   exportUrl: (params: WaitlistQuery = {}) =>
     `${BASE}/waitlist/export${query({ ...params, limit: undefined, offset: undefined })}`,
 
@@ -438,8 +370,6 @@ export const waitlist = {
   notify: (input: { subject: string; message: string; expectedCount: number }) =>
     post<{ sent: number; failed: number; remaining: number }>("/waitlist/notify", input),
 };
-
-// ─── Administrators ──────────────────────────────────────────────────────────
 
 export interface AdminSummary {
   id: string;
@@ -477,7 +407,6 @@ export const administrators = {
 
   remove: (id: string) => remove<{ deleted: boolean; id: string }>(`/administrators/${id}`),
 
-  /** Unauthenticated: used by the invitation screen. */
   accept: (token: string, password: string) =>
     post<{ accepted: boolean; email: string }>("/invite/accept", { token, password }),
 };

@@ -1,5 +1,3 @@
-// Website Manager navigation, global search and account controls.
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import * as icons from "lucide-react";
@@ -12,34 +10,16 @@ import { useAdmin } from "./AdminContext";
 import { NAV_ENTRIES, NAV_GROUPS, activeEntry } from "./navigation";
 import { Spinner, StatusPill } from "./primitives";
 
-/**
- * Resolves a lucide icon by name.
- *
- * The navigation map stores names as strings so it can stay a plain data module. An unknown name
- * degrades to a neutral glyph rather than crashing the shell.
- */
 function iconByName(name: string): LucideIcon {
   const registry = icons as unknown as Record<string, LucideIcon>;
   return registry[name] ?? icons.Circle;
 }
-
-// ─── Global search ───────────────────────────────────────────────────────────
 
 const HIT_ICONS: Record<SearchHit["type"], string> = {
   content: "FileText",
   knowledge: "Sparkles",
 };
 
-/**
- * Command palette: global search plus direct navigation.
- *
- * Opens on `⌘K` / `Ctrl+K`. Typing fewer than two characters lists navigation destinations, which
- * makes the palette useful as a keyboard router even when not searching for content. Two or more
- * characters queries the API.
- *
- * Results are debounced at 200 ms, long enough that typing a word is one request rather than five,
- * short enough to feel immediate.
- */
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const { can } = useAdmin();
@@ -68,7 +48,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       setTerm("");
       setHits([]);
       setCursor(0);
-      // A frame's delay: the input does not exist until after the dialog paints.
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
@@ -103,7 +82,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     };
   }, [term]);
 
-  // One flat list so arrow keys move through navigation and results continuously.
   const options = useMemo(
     () => [
       ...navMatches.map((entry) => ({ kind: "nav" as const, entry })),
@@ -248,8 +226,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   );
 }
 
-// ─── Sidebar ─────────────────────────────────────────────────────────────────
-
 export function SidebarNav({
   pathname,
   onNavigate,
@@ -264,7 +240,6 @@ export function SidebarNav({
     <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Website Manager">
       {NAV_GROUPS.map((group) => {
         const entries = group.entries.filter((entry) => !entry.permission || can(entry.permission));
-        // A group whose every entry is hidden leaves no empty heading behind.
         if (entries.length === 0) return null;
 
         return (
@@ -325,15 +300,11 @@ export function Brand() {
   );
 }
 
-// ─── Account menu ────────────────────────────────────────────────────────────
-
 export function AccountMenu() {
   const { identity, signOut } = useAdmin();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Closed on any outside click or Escape. Without this the menu stays open behind whatever the
-  // user clicks next, which reads as a stuck overlay.
   useEffect(() => {
     if (!open) return;
 

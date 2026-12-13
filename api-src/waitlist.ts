@@ -1,20 +1,3 @@
-/**
- * Vercel serverless function: POST /api/waitlist
- *
- * Records a PulsePay waitlist registration. The row in `pulsepay_waitlist` is the record that
- * matters; it survives a change of email provider and is readable from the admin dashboard even
- * when no provider is configured.
- *
- * What this endpoint can do is deliberately narrow: it creates a registration and nothing else.
- * It cannot list, read or change anyone, so the public form is not a route to the data.
- *
- * Emails are best-effort. A failed receipt is recoverable (the row is in the database); failing
- * the signup because a mailbox could not be reached would lose the person.
- *
- * CSRF: the endpoint is public and unauthenticated and reads no cookies, so there is no ambient
- * credential for a cross-site request to abuse. Abuse is handled by the honeypot, the timing gate
- * and the database-backed rate limits below, which hold across serverless instances.
- */
 import {
   clientIp,
   errorRef,
@@ -40,7 +23,6 @@ import {
   WAITLIST_LIMITS,
 } from "../src/lib/waitlist";
 
-/** A form filled in faster than this was filled in by a script. */
 const MIN_FILL_MS = 2500;
 
 const UNAVAILABLE = "The waitlist is not available right now. Please email corporate@enicehq.com.";
@@ -51,7 +33,6 @@ function readField(value: unknown, max: number): string {
 
 function readInterests(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  // Deduplicated and bounded: the list is a fixed vocabulary, so anything long is not genuine.
   return [...new Set(value.filter((v): v is string => typeof v === "string"))].slice(0, 20);
 }
 
@@ -97,7 +78,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   const body = parseJsonBody(req.body);
 
-  // Honeypot: a hidden field no human fills in. Answer as if it worked so a bot learns nothing.
   if (readField(body.website, 200)) {
     res.status(200).json({ ok: true, status: "joined" });
     return;
@@ -134,8 +114,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   try {
     await ensureMigrated();
 
-    // Rate limits live in the database so they hold across serverless instances, where an
-    // in-memory counter would reset on every cold start.
     const ip = await consumeRateLimit(`waitlist:ip:${clientIp(req)}`, 20, 10 * 60 * 1000);
     const addr = await consumeRateLimit(
       `waitlist:email:${fields.email.toLowerCase()}`,
@@ -162,15 +140,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  // The signup is safe from here. Neither email failing undoes it.
   try {
     const provider = emailProvider();
     if (outcome === "joined") {
-      /*
-       * Only the visitor is written to. The team already sees every registration in the dashboard,
-       * so a second copy in a shared mailbox was noise, and it was the copy that arrived, which
-       * made a silent failure look like success.
-       */
       await provider.send({
         from: groupSender(),
         to: fields.email,

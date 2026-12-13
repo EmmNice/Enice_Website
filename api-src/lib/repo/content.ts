@@ -1,28 +1,3 @@
-/**
- * Storage and the publishing workflow for editorial content, blog, announcements, updates
- * and news.
- *
- * ## Scheduling without a scheduler
- *
- * A scheduled item becomes published by `publishDueContent()`, a single `UPDATE` run at the top
- * of every read. There is no cron job and no queue.
- *
- * That is a deliberate choice. A cron-driven publisher has a failure mode that matters: if the
- * tick is missed, the platform's scheduler is degraded, the deployment is mid-rollout, the
- * post silently stays hidden, and nobody finds out until someone asks why the announcement
- * never went live. Resolving on read means the item goes live the first time *anything* looks at
- * the collection, so the worst case is publication a moment late rather than not at all.
- *
- * The cost is one cheap `UPDATE` per read, which the `content_items_due_idx` partial index
- * reduces to an index scan over just the rows still waiting.
- *
- * ## Revisions
- *
- * Every save snapshots the *previous* state into `content_revisions` before overwriting. That
- * ordering matters: snapshotting the new state would make "revert" mean "reapply what I just
- * did". Reverting is itself a normal save, so it too is snapshotted and can be undone.
- */
-
 import type {
   ContentAuthor,
   ContentExtras,
@@ -46,8 +21,6 @@ import { sanitizeMultilineText, sanitizeText, sanitizeUrl } from "../../../src/l
 import { db, isoOrNull, iso, json, newId, parseDate } from "../db";
 import { badRequest, conflict, notFound } from "../router";
 import { notifySearchEngines, publicContentPath } from "../search-discovery";
-
-// ─── Row shape ───────────────────────────────────────────────────────────────
 
 interface ContentRow {
   id: string;
@@ -74,14 +47,12 @@ interface ContentRow {
   revision: number;
 }
 
-/** Columns for a full read. `search_text` is write-only, so it is never selected. */
 const FULL_COLUMNS = `
   id, kind, status, title, slug, excerpt, body, cover_image_url, author, category, tags,
   seo, extras, reading_minutes, published_at, scheduled_for, archived_at,
   created_at, updated_at, created_by_email, updated_by_email, revision
 `;
 
-/** Columns for listings, everything except `body`, which dominates the payload size. */
 const SUMMARY_COLUMNS = `
   id, kind, status, title, slug, excerpt, cover_image_url, author, category, tags,
   seo, extras, reading_minutes, published_at, scheduled_for, updated_at, updated_by_email
@@ -147,16 +118,6 @@ function mapSummary(
   };
 }
 
-// ─── Scheduling ──────────────────────────────────────────────────────────────
-
-/**
- * Promotes every scheduled item whose time has come.
- *
- * Idempotent and safe to call concurrently: the `WHERE` clause only ever matches rows still in
- * `scheduled`, so two simultaneous callers cannot double-publish or clobber a timestamp.
- * `published_at` is coalesced so an item that was previously live keeps its original
- * publication date through an unpublish-and-reschedule cycle.
- */
 export async function publishDueContent(): Promise<string[]> {
   const rows = await db()<
     { id: string; title: string; kind: string; slug: string; seo: SeoFields | null }[]
@@ -181,8 +142,6 @@ export async function publishDueContent(): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-// ─── Slugs ───────────────────────────────────────────────────────────────────
-
 export async function isSlugAvailable(
   kind: ContentKind,
   slug: string,
@@ -198,13 +157,6 @@ export async function isSlugAvailable(
   return rows.length === 0;
 }
 
-/**
- * Finds a free slug, appending `-2`, `-3`, … when needed.
- *
- * Used when creating and duplicating, so an author is never blocked by a collision they cannot
- * see. An explicit slug typed by a user is *not* silently changed, that path reports a conflict
- * instead, because quietly altering a URL someone chose is worse than refusing it.
- */
 export async function uniqueSlug(
   kind: ContentKind,
   desired: string,
@@ -217,11 +169,8 @@ export async function uniqueSlug(
     const candidate = `${base}-${suffix}`;
     if (await isSlugAvailable(kind, candidate, excludeId)) return candidate;
   }
-  // Pathological case only: fall back to something guaranteed unique.
   return `${base}-${Date.now().toString(36)}`;
 }
-
-// ─── Input normalisation ─────────────────────────────────────────────────────
 
 export interface ContentInput {
   kind?: ContentKind;
@@ -285,7 +234,6 @@ function sanitizeExtras(value: unknown): ContentExtras {
     const cta = ctaSource as Record<string, unknown>;
     const label = sanitizeText(cta.label, 80);
     const url = sanitizeUrl(cta.url);
-    // A button with only half its configuration would render as a dead control.
     if (label && url) extras.cta = { label, url };
   }
 
@@ -300,14 +248,6 @@ function sanitizeExtras(value: unknown): ContentExtras {
   return extras;
 }
 
-/**
- * Reduces a request payload to a storable record.
- *
- * Nothing is trusted: every field is re-derived from the input through the sanitisers, and the
- * body goes through `sanitizeDoc`, which reconstructs the document rather than validating it in
- * place. Excerpt, cover image and reading time fall back to values derived from the body, so a
- * post saved with only a title and some prose is still complete enough to render a card.
- */
 function normalizeInput(input: ContentInput, existing?: ContentItem) {
   const body: EniceDoc = sanitizeDoc(input.body ?? existing?.body ?? { version: 1, blocks: [] });
   const title = sanitizeText(input.title ?? existing?.title ?? "", 250);
@@ -334,7 +274,6 @@ function normalizeInput(input: ContentInput, existing?: ContentItem) {
     seo: input.seo === undefined ? (existing?.seo ?? {}) : sanitizeSeo(input.seo),
     extras: input.extras === undefined ? (existing?.extras ?? {}) : sanitizeExtras(input.extras),
     readingMinutes: readingMinutes(body),
-    // Everything an administrator might search for, flattened into one indexed column.
     searchText: [
       title,
       excerpt,
@@ -348,12 +287,9 @@ function normalizeInput(input: ContentInput, existing?: ContentItem) {
   };
 }
 
-// ─── Reads ───────────────────────────────────────────────────────────────────
-
 export interface ListContentQuery {
   kind?: ContentKind;
   status?: ContentStatus;
-  /** Several statuses at once, for the Publishing views. */
   statuses?: ContentStatus[];
   category?: string;
   tag?: string;
@@ -364,14 +300,6 @@ export interface ListContentQuery {
   sort?: "recent" | "published" | "title";
 }
 
-/**
- * Lists content with filters, newest-updated first by default.
- *
- * Full-text search uses `websearch_to_tsquery`, which accepts what a person actually types ,
- * quoted phrases, `or`, a leading `-` to exclude, and, unlike `to_tsquery`, does not throw a
- * syntax error on unbalanced input. A `LIKE` prefix match on the title runs alongside it so
- * partial words still match, which stemming alone would miss.
- */
 export async function listContent(
   query: ListContentQuery = {},
 ): Promise<{ items: ContentSummary[]; total: number }> {
@@ -429,13 +357,6 @@ export async function getContent(id: string): Promise<ContentItem | null> {
   return rows[0] ? mapItem(rows[0]) : null;
 }
 
-/**
- * Fetches by slug for the public site.
- *
- * `publishedOnly` is the switch that makes preview work: the admin panel reads with it off to
- * render a draft exactly as it will appear, while the public route reads with it on. Because
- * both go through this one function, a preview cannot drift from the published rendering.
- */
 export async function getContentBySlug(
   kind: ContentKind,
   slug: string,
@@ -453,8 +374,6 @@ export async function getContentBySlug(
   return rows[0] ? mapItem(rows[0]) : null;
 }
 
-// ─── Writes ──────────────────────────────────────────────────────────────────
-
 export interface Actor {
   id: string;
   email: string;
@@ -471,7 +390,6 @@ export async function createContent(
   const sql = db();
   const id = newId();
 
-  // An explicit slug is honoured or refused; a derived one is made unique automatically.
   const requestedSlug = input.slug?.trim();
   const slug = requestedSlug ? slugify(requestedSlug) : await uniqueSlug(kind, normalized.title);
   if (requestedSlug && !(await isSlugAvailable(kind, slug))) {
@@ -499,14 +417,6 @@ export async function createContent(
   return created;
 }
 
-/**
- * Updates an item, snapshotting the previous state first.
- *
- * `expectedRevision` provides optimistic concurrency. Two administrators editing the same post
- * would otherwise have the slower save silently discard the faster one; instead the second gets
- * a 409 and can reload. It is optional so that programmatic callers, the AI manager, the
- * scheduler, are not forced to invent a revision number.
- */
 export async function updateContent(
   id: string,
   input: ContentInput,
@@ -580,14 +490,6 @@ export async function updateContent(
   return updated;
 }
 
-/**
- * Moves an item through the publishing workflow.
- *
- * Each timestamp column is set from the target state rather than patched incrementally, so a
- * sequence like publish → archive → draft → publish leaves consistent dates instead of
- * accumulating stale ones. `published_at` is preserved once set, because the date a post first
- * went live is a fact about it, not a reflection of its current state.
- */
 export async function transitionContent(
   id: string,
   status: ContentStatus,
@@ -644,12 +546,6 @@ export async function transitionContent(
   return updated;
 }
 
-/**
- * Copies an item as a fresh draft.
- *
- * The copy never inherits `published_at`, `scheduled_for` or its source's status, duplicating a
- * live post must not put a second copy of it on the website.
- */
 export async function duplicateContent(id: string, actor: Actor): Promise<ContentItem> {
   const existing = await getContent(id);
   if (!existing) throw notFound("That content");
@@ -665,8 +561,6 @@ export async function duplicateContent(id: string, actor: Actor): Promise<Conten
       author: existing.author,
       category: existing.category,
       tags: existing.tags,
-      // The canonical URL is intentionally dropped: inheriting it would point the copy's
-      // canonical tag at the original and tell search engines to ignore the new page.
       seo: { ...existing.seo, canonicalUrl: undefined },
       extras: existing.extras,
     },
@@ -677,15 +571,12 @@ export async function duplicateContent(id: string, actor: Actor): Promise<Conten
 export async function deleteContent(id: string): Promise<ContentItem> {
   const existing = await getContent(id);
   if (!existing) throw notFound("That content");
-  // Revisions cascade via the foreign key.
   await db()`DELETE FROM content_items WHERE id = ${id}`;
   if (existing.status === "published") {
     await notifySearchEngines([publicContentPath(existing.kind, existing.slug)], "content-delete");
   }
   return existing;
 }
-
-// ─── Revisions ───────────────────────────────────────────────────────────────
 
 async function snapshotRevision(item: ContentItem, byEmail: string, note: string): Promise<void> {
   await db()`
@@ -732,13 +623,6 @@ export async function listRevisions(contentId: string): Promise<RevisionSummary[
   }));
 }
 
-/**
- * Restores a past revision.
- *
- * Implemented as an ordinary update, which means the state being replaced is itself snapshotted
- *, so an accidental revert is recoverable. The item's status is deliberately not restored: a
- * revert changes content, not whether the page is live.
- */
 export async function revertToRevision(
   contentId: string,
   revision: number,
@@ -768,15 +652,6 @@ export async function revertToRevision(
   );
 }
 
-// ─── Taxonomies ──────────────────────────────────────────────────────────────
-
-/**
- * Records categories and tags as they are used.
- *
- * The list of available categories is therefore whatever authors have actually typed, so adding
- * one never needs a deploy. `usage_count` drives ordering, which surfaces the tags a team really
- * uses ahead of one-offs.
- */
 async function recordTaxonomies(
   kind: ContentKind,
   category: string | null,
@@ -817,9 +692,6 @@ export async function listTaxonomies(
   };
 }
 
-// ─── Aggregates ──────────────────────────────────────────────────────────────
-
-/** Counts per status per kind, for the dashboard and the sidebar badges. */
 export async function contentCounts(): Promise<{ kind: string; status: string; count: number }[]> {
   const rows = await db()<{ kind: string; status: string; count: string }[]>`
     SELECT kind, status, count(*)::text AS count FROM content_items GROUP BY kind, status

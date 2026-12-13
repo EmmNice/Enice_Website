@@ -1,15 +1,3 @@
-/**
- * The publishing workflow controls for a content item.
- *
- * Encapsulates the Draft → Scheduled → Published → Archived state machine as buttons that reflect
- * what the item can actually do next, rather than showing every transition and rejecting the
- * invalid ones. A published item offers "Unpublish" and "Archive"; a draft offers "Publish" and
- * "Schedule".
- *
- * Scheduling opens a datetime picker that will not accept a past time, the same rule the server
- * enforces, applied here so the feedback is immediate.
- */
-
 import { useState } from "react";
 import { Archive, ArchiveRestore, CalendarClock, Send, Undo2 } from "lucide-react";
 import type { ContentItem, ContentStatus } from "@/lib/cms/types";
@@ -20,9 +8,7 @@ import { Modal as DialogModal } from "../Modal";
 export interface PublishControlsProps {
   item: ContentItem;
   canPublish: boolean;
-  /** True while a save or transition is in flight. */
   busy: boolean;
-  /** True when the editor has unsaved changes, publishing saves first. */
   dirty: boolean;
   onTransition: (status: ContentStatus, scheduledFor?: string | null) => void;
 }
@@ -155,7 +141,6 @@ function ScheduleDialog({
   onClose: () => void;
   onConfirm: (isoString: string) => void;
 }) {
-  // Default to one hour out, rounded to the next quarter hour, a sensible "soon".
   const [value, setValue] = useState(() => defaultScheduleValue());
   const [error, setError] = useState<string | null>(null);
 
@@ -208,7 +193,6 @@ function ScheduleDialog({
   );
 }
 
-/** `datetime-local` wants a `YYYY-MM-DDTHH:mm` string in local time. */
 function defaultScheduleValue(): string {
   const date = new Date(Date.now() + 60 * 60 * 1000);
   date.setMinutes(Math.ceil(date.getMinutes() / 15) * 15, 0, 0);

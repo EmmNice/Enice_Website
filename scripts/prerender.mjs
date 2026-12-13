@@ -1,29 +1,3 @@
-/**
- * Writes a static HTML file per route after `vite build`, with that page's title, description,
- * canonical link and Open Graph tags baked into the markup.
- *
- * ## Why
- *
- * This is a client-rendered SPA, so head tags are injected after hydration. Google executes
- * JavaScript and sees them, but the crawlers behind link previews — Facebook, LinkedIn, Slack,
- * WhatsApp, X — generally do not. Without this, every shared link showed one generic card for
- * the whole site.
- *
- * ## How
- *
- * `dist/index.html` is the SPA shell. For each route in `PAGE_SEO` we write
- * `dist/<route>/index.html` with the same body and script tags but a page-specific head.
- * Vercel serves a matching file from the filesystem before applying the SPA rewrite, so
- * `/about` gets `dist/about/index.html` while unknown paths still fall through to the shell.
- *
- * The page then hydrates exactly as before; the router replaces the head with identical values.
- *
- * Published articles are included when the Website Manager's database is reachable. It is queried
- * directly rather than through `/api/site`, because at build time the deployment serving that
- * endpoint does not exist yet. A failure is logged and skipped rather than failing the build — a
- * CMS hiccup should not stop a deploy, and those pages still work, they just fall back to the
- * generic preview card.
- */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -33,7 +7,6 @@ import postgres from "postgres";
 const ROOT = process.cwd();
 const DIST = join(ROOT, "dist");
 
-/** Escapes a value for use inside a double-quoted HTML attribute. */
 function attr(value) {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -46,11 +19,6 @@ function escapeText(value) {
   return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/**
- * Bundles the TypeScript SEO module to a temporary ESM file so this plain-Node script can
- * import it. Keeping one source of truth is the entire point — duplicating the copy here
- * would guarantee it drifts from what the router renders.
- */
 async function loadModule(entry, name) {
   const outfile = join(ROOT, "node_modules", ".cache", `prerender-${name}.mjs`);
   await mkdir(dirname(outfile), { recursive: true });
@@ -65,14 +33,6 @@ async function loadModule(entry, name) {
   return import(`file://${outfile}?t=${Date.now()}`);
 }
 
-/**
- * Renders the meta tag list produced by `buildMeta` into HTML.
- *
- * Every tag carries `data-prerendered`, which `main.tsx` uses to remove them the moment the
- * app boots. Without that the router would append its own copies and the document would hold
- * two of each tag — the values are identical, but duplicate title and description elements are
- * exactly what an SEO audit flags.
- */
 function renderHead(meta, canonical, jsonLd = []) {
   const lines = [];
   const mark = "data-prerendered";
@@ -89,35 +49,20 @@ function renderHead(meta, canonical, jsonLd = []) {
   }
   lines.push(`    <link ${mark} rel="canonical" href="${attr(canonical)}" />`);
   for (const data of jsonLd) {
-    // `</script>` inside a JSON string would close the tag early; escaping the slash is the
-    // standard defence and stays valid JSON.
     const json = JSON.stringify(data).replace(/<\//g, "<\\/");
     lines.push(`    <script ${mark} type="application/ld+json">${json}</script>`);
   }
   return lines.join("\n");
 }
 
-/**
- * Replaces the shell's own title and site-wide preview tags with the page-specific set, so a
- * crawler never sees two competing values.
- *
- * Everything this script previously wrote is stripped first, which makes the transform idempotent.
- * That matters because `dist/index.html` is both the shell this reads *and* the output for the `/`
- * route: running the script twice without an intervening `vite build` would otherwise read its own
- * output and append a second title and a second set of Open Graph tags. Duplicate title elements
- * are exactly what an SEO audit flags, and the failure is invisible in a normal build where the
- * script runs once against a fresh shell.
- */
 function injectHead(shell, headHtml) {
   let html = shell;
 
-  // Any previously prerendered tag, however it was written.
   html = html.replace(/[ \t]*<title\s+data-prerendered\s*>[\s\S]*?<\/title>\n?/gi, "");
   html = html.replace(/[ \t]*<meta\s+data-prerendered[^>]*>\n?/gi, "");
   html = html.replace(/[ \t]*<link\s+data-prerendered[^>]*>\n?/gi, "");
   html = html.replace(/[ \t]*<script\s+data-prerendered[^>]*>[\s\S]*?<\/script>\n?/gi, "");
 
-  // The shell's own tags. The title match tolerates attributes so it cannot be sidestepped.
   html = html.replace(/[ \t]*<title(?:\s[^>]*)?>[\s\S]*?<\/title>\n?/i, "");
   html = html.replace(
     /[ \t]*<meta\s+(?:property|name)="(?:og:site_name|og:image|twitter:card|twitter:site|twitter:image)"[^>]*>\n?/gi,
@@ -131,17 +76,6 @@ function injectHead(shell, headHtml) {
   return html.slice(0, index) + headHtml + "\n" + html.slice(index);
 }
 
-/**
- * Reads every published article straight from Postgres.
- *
- * Only the fields needed for a preview card are selected — the block document itself is large and
- * irrelevant here. Scheduled items whose time has passed are included by the same `status` /
- * `scheduled_for` condition the runtime API uses, so a post scheduled to go live before the build
- * still gets its static tags.
- *
- * `kind` determines the URL prefix, matching `CONTENT_KIND_META`. Updates are excluded: they have
- * no page of their own.
- */
 async function fetchPublishedArticles() {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) {
@@ -183,7 +117,6 @@ async function fetchPublishedArticles() {
       return [
         {
           pathname: `${prefix}/${row.slug}`,
-          // Item-level SEO overrides win, exactly as they do at runtime.
           title: seo.title || row.title || row.slug,
           excerpt: seo.description || row.excerpt || "",
           image: seo.ogImage || row.cover_image_url || "",
@@ -196,11 +129,6 @@ async function fetchPublishedArticles() {
   }
 }
 
-/**
- * A lightweight, no-JavaScript navigation shell for the first paint. The live React
- * SiteHeader replaces this markup when the application mounts; both versions reserve
- * exactly 64px so the hero does not move during that hand-off.
- */
 function homeNavigationMarkup() {
   return `<header data-prerendered-navigation class="fixed inset-x-0 top-0 z-50 border-b border-transparent bg-background/60 backdrop-blur-sm">
     <div class="page-shell flex h-16 items-center justify-between gap-4">
@@ -236,15 +164,6 @@ function homeNavigationMarkup() {
   <div data-prerendered-header-spacer aria-hidden="true" class="h-16 shrink-0"></div>`;
 }
 
-/**
- * The hero band, written into the shell at build time.
- *
- * The app is client rendered, so the served file had an empty root and the headline only existed
- * after hydration. That costs the largest paint on a slow connection and leaves crawlers with no
- * copy at all. The hero is the one band whose text comes from a single section, so it is rendered
- * here with the same markup and classes the page uses, and the app replaces it on mount. Same
- * pixels, visible immediately.
- */
 async function fetchHomeHero() {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) {
@@ -274,7 +193,6 @@ async function fetchHomeHero() {
   }
 }
 
-/** Turns the CMS emphasis markers into markup, after escaping the text itself. */
 function withEmphasis(value, className) {
   return escapeText(value)
     .replace(/\[\[([^\]]+)\]\]/g, `<span class="${className}">$1</span>`)
@@ -301,7 +219,6 @@ function heroMarkup(fields) {
   return `<section data-prerendered-home-hero class="hero-brand relative overflow-hidden" aria-labelledby="hero-heading"><div class="page-shell relative flex min-h-[68vh] flex-col justify-center py-20 sm:py-24 lg:py-28"><div class="mx-auto max-w-3xl text-center"><p class="animate-hero-up text-[11px] font-semibold uppercase tracking-[0.16em] text-electric sm:text-[11.5px]" style="animation-delay:20ms">${escapeText(eyebrow)}</p><h1 id="hero-heading" class="animate-hero-up mt-5 text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[2.875rem] lg:text-[3.5rem]" style="animation-delay:60ms;text-wrap:balance">${withEmphasis(heading, "text-electric")}</h1><p class="animate-hero-up mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-white sm:text-lg" style="animation-delay:120ms">${withEmphasis(lead, "text-white")}</p><div class="animate-hero-up btn-stack mt-9 flex flex-wrap justify-center gap-3" style="animation-delay:180ms"><a class="btn btn-primary btn-lg group" href="${attr(primaryUrl)}">${escapeText(primaryLabel)}</a><a class="btn btn-secondary btn-lg group" href="${attr(secondaryUrl)}">${escapeText(secondaryLabel)}</a></div><p class="animate-hero-up mt-6 text-[11.5px] text-bone-faint" style="animation-delay:220ms">ENICE Group is the technology brand of ENICE Technology Limited.</p></div></div></section>`;
 }
 
-/** Puts pre-rendered markup inside the app root; the client replaces it on mount. */
 function injectBody(shell, bodyHtml) {
   if (!bodyHtml) return shell;
   const marker = '<div id="root"></div>';
@@ -310,7 +227,6 @@ function injectBody(shell, bodyHtml) {
 }
 
 async function writePage(pathname, headHtml, shell, bodyHtml = "") {
-  // "/" is the shell itself; everything else becomes <route>/index.html.
   const target =
     pathname === "/"
       ? join(DIST, "index.html")
@@ -350,7 +266,6 @@ async function main() {
     written++;
   }
 
-  // Published articles, best-effort.
   try {
     const articles = await fetchPublishedArticles();
     for (const article of articles) {

@@ -1,15 +1,3 @@
-/**
- * Contact form, shared field contract and client submission.
- *
- * Used by both the compact section on the homepage and the full page at `/contact`, so the
- * two forms cannot drift apart. Submissions go to `POST /api/contact`, which emails
- * corporate@enicehq.com with the sender's address as `Reply-To`.
- *
- * The limits and messages here are mirrored by the server, which re-validates everything
- * and is the authority. Client validation exists for fast feedback only.
- */
-
-/** Same-origin Vercel function, no cross-origin call, no public API key. */
 export const CONTACT_ENDPOINT = "/api/contact";
 
 export const INQUIRY_OPTIONS = [
@@ -33,7 +21,6 @@ export type ContactFields = {
   company: string;
   inquiry: string;
   message: string;
-  /** Opt-in to product updates. Surfaced in the notification email. */
   updates: boolean;
 };
 
@@ -48,20 +35,8 @@ export const EMPTY_CONTACT: ContactFields = {
 
 export type ContactFieldErrors = Partial<Record<keyof ContactFields, string>>;
 
-/**
- * Which form is being validated.
- *
- * `full` is the dedicated /contact page, where company and the inquiry category are asked
- * for because the enquiry is expected to be a business one. `compact` is the homepage
- * section, which asks the minimum needed to reply, anyone should be able to send a message
- * without first declaring a company.
- */
 export type ContactVariant = "full" | "compact";
 
-/**
- * Deliberately permissive: it rejects clear typos without excluding valid-but-unusual
- * addresses. Deliverability is proven by the auto-reply, not by a regex.
- */
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function validateContact(
@@ -126,13 +101,6 @@ function mapFieldErrors(raw: ServerBody["fieldErrors"]): ContactFieldErrors {
   return out;
 }
 
-/**
- * Sends a contact message. Never throws, every failure mode is returned so the UI can show
- * something specific and always offer the direct email address as a fallback.
- *
- * `honeypot` is a hidden field humans never see, and `startedAt` is when the form was first
- * rendered; both are forwarded so the server can discard obvious bot traffic.
- */
 export async function submitContact(
   values: ContactFields,
   meta: { honeypot?: string; startedAt?: number; source: string },
@@ -160,8 +128,6 @@ export async function submitContact(
       signal: controller.signal,
     });
 
-    // A platform-level failure can return an HTML error page; parse defensively so raw
-    // markup never reaches the UI.
     const text = await res.text();
     if (text) {
       try {
@@ -171,7 +137,6 @@ export async function submitContact(
       }
     }
   } catch {
-    // Includes AbortError from the timeout above.
     return { status: "failed", message: UNREACHABLE };
   } finally {
     clearTimeout(timer);

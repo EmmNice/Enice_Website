@@ -4,11 +4,6 @@ import { Eyebrow, Section, SectionIntro, TextLink } from "./primitives";
 import { PRODUCTS } from "./navigation";
 import { useSectionFields, fieldText } from "@/lib/cms/use-section";
 
-/**
- * The homepage company band: a concise company statement followed by the product ecosystem.
- * Detailed operating-principle cards were intentionally removed to keep this section focused.
- */
-
 export function AboutMatrix() {
   const company = useSectionFields("home.company");
 
@@ -28,7 +23,6 @@ export function AboutMatrix() {
               )}
             />
 
-            {/* The ecosystem as a reference list, not a third product pitch. */}
             <div className="mt-10 border-t border-border pt-7">
               <Eyebrow muted as="h3" className="text-[10px]">
                 THE ECOSYSTEM

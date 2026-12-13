@@ -1,16 +1,6 @@
-
 import type { ReactNode } from "react";
 import { SiteShell } from "./SiteShell";
 import { Container, Eyebrow, Section } from "./primitives";
-
-/**
- * The shared layout for privacy, terms and compliance pages.
- *
- * Legal copy is presented at a comfortable reading width, with responsive
- * typography and spacing across mobile, tablet and desktop devices.
- *
- * Section bodies allow text selection so visitors can copy policy content.
- */
 
 export function LegalPage({
   kicker,
@@ -33,9 +23,7 @@ export function LegalPage({
         <Container width="prose">
           <Eyebrow>{kicker}</Eyebrow>
 
-          <h1 className="type-display mt-4 text-foreground sm:mt-5">
-            {title}
-          </h1>
+          <h1 className="type-display mt-4 text-foreground sm:mt-5">{title}</h1>
 
           <p className="type-lead mt-4 sm:mt-6">{intro}</p>
 
@@ -56,11 +44,7 @@ export function LegalPage({
       <Section spacing="tight" container="prose" divider data-motion-static>
         <ol className="space-y-9 sm:space-y-12">
           {sections.map((s, i) => (
-            <li
-              key={s.heading}
-              data-motion-reveal
-              className="legal-policy-item min-w-0"
-            >
+            <li key={s.heading} data-motion-reveal className="legal-policy-item min-w-0">
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2">
                 <span
                   aria-hidden="true"

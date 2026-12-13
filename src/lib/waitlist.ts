@@ -1,17 +1,5 @@
-/**
- * PulsePay waitlist: the contract shared by the public form, the API and the admin screen.
- *
- * Keeping the interest list, the status vocabulary and the validation here means the three can
- * never disagree about what a valid signup is. The server re-validates everything and is the
- * authority; client validation exists for fast feedback only.
- */
-
-/** Same-origin Vercel function, no cross-origin call and no public API key. */
 export const WAITLIST_ENDPOINT = "/api/waitlist";
 
-// ─── Interests ───────────────────────────────────────────────────────────────
-
-/** What a visitor can say they are looking forward to. Stored as the `id`, shown as the label. */
 export const WAITLIST_INTERESTS = [
   { id: "transfers", label: "Instant transfers and payments" },
   { id: "airtime", label: "Airtime and data purchases" },
@@ -30,9 +18,6 @@ export function interestLabel(id: string): string {
   return WAITLIST_INTERESTS.find((i) => i.id === id)?.label ?? id;
 }
 
-// ─── Status ──────────────────────────────────────────────────────────────────
-
-/** Where a registration is in the team's follow-up. */
 export const WAITLIST_STATUSES = [
   "new",
   "contacted",
@@ -53,7 +38,6 @@ export const WAITLIST_STATUS_LABEL: Record<WaitlistStatus, string> = {
   not_interested: "Not interested",
 };
 
-/** How the person describes themselves. Used to categorise the list. */
 export const WAITLIST_SEGMENTS = ["individual", "business", "developer"] as const;
 export type WaitlistSegment = (typeof WAITLIST_SEGMENTS)[number];
 
@@ -62,8 +46,6 @@ export const WAITLIST_SEGMENT_LABEL: Record<WaitlistSegment, string> = {
   business: "Business",
   developer: "Developer",
 };
-
-// ─── Limits and validation ───────────────────────────────────────────────────
 
 export const WAITLIST_LIMITS = {
   name: 200,
@@ -74,11 +56,6 @@ export const WAITLIST_LIMITS = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/**
- * Normalises a phone number to digits with an optional leading `+`, or `""` if it is not
- * plausible. Nigerian local format (`080...`) is converted to `+234...` so the same person typing
- * their number two ways is recognised as one registration.
- */
 export function normalizePhone(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
@@ -86,7 +63,6 @@ export function normalizePhone(raw: string): string {
   let digits = trimmed.replace(/\D/g, "");
   if (!digits) return "";
 
-  // Nigerian local format: 0803... becomes 234803... so both spellings dedupe to one person.
   if (!hasPlus && digits.startsWith("0") && digits.length === 11) {
     digits = `234${digits.slice(1)}`;
   }
@@ -99,7 +75,6 @@ export type WaitlistFields = {
   email: string;
   phone: string;
   interests: string[];
-  /** Explicit, separate opt-in to be contacted about the launch. Never pre-ticked. */
   consent: boolean;
 };
 
@@ -139,15 +114,9 @@ export function validateWaitlist(values: WaitlistFields): WaitlistFieldErrors {
   return errors;
 }
 
-// ─── Public submission ───────────────────────────────────────────────────────
-
 export type WaitlistSubmitResult =
   { ok: true; status: "joined" | "already_joined" } | { ok: false; error: string };
 
-/**
- * Sends a signup. `website` and `startedAt` are the honeypot and timing gate: a real visitor
- * leaves the hidden field empty and takes more than a moment to fill the form.
- */
 export async function submitWaitlist(input: {
   fields: WaitlistFields;
   source: string;
@@ -195,9 +164,6 @@ export async function submitWaitlist(input: {
   }
 }
 
-// ─── Admin record ────────────────────────────────────────────────────────────
-
-/** One registration as the admin screen sees it. */
 export interface WaitlistEntry {
   id: string;
   name: string;
@@ -206,10 +172,8 @@ export interface WaitlistEntry {
   interests: string[];
   segment: WaitlistSegment | null;
   status: WaitlistStatus;
-  /** Whether they agreed to be contacted about the launch. */
   consent: boolean;
   consentAt: string | null;
-  /** Set when consent is withdrawn; the person stays on file but is never notified. */
   unsubscribedAt: string | null;
   source: string;
   notes: string;

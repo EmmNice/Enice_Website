@@ -1,7 +1,3 @@
-/* ENICE motion language
-   Motion is purposeful, low-amplitude and shared across the public experience.
-   Keep this file independent from the core design tokens and page styles. */
-
 :root {
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
@@ -63,7 +59,6 @@
   }
 }
 
-/* Natural interactive response for cards, tiles and visual panels. */
 .site :is(.panel, .panel-quiet, [data-motion-card], .product-card, .feature-card) {
   transform: translateZ(0);
   transition:
@@ -110,7 +105,6 @@
   transform: scale(0.985);
 }
 
-/* Existing Reveal components inherit a consistent motion curve. */
 .site [style*="transition: opacity"] {
   transition-timing-function: var(--motion-ease-out) !important;
 }
@@ -151,9 +145,6 @@
   }
 }
 
-/* Route transitions are opacity-only. The route wrapper contains the fixed site header,
-   so applying transform here would create a containing block and make the header scroll
-   with the page instead of remaining fixed to the viewport. */
 .motion-route-enter {
   animation: motion-route-enter 720ms var(--motion-ease-out) both;
 }
@@ -166,7 +157,6 @@
   }
 }
 
-/* Progressive word reveal for headings explicitly marked with data-text-reveal. */
 .site [data-text-reveal] {
   text-wrap: balance;
 }
@@ -186,7 +176,6 @@
   }
 }
 
-/* Page-wide editorial hierarchy: gentle section heading and image entrances. */
 .site .motion-section-heading {
   animation: motion-heading-enter 900ms var(--motion-ease-out) both;
 }
@@ -225,7 +214,6 @@
   }
 }
 
-/* Editorial text treatment is shared across route headings, not just the homepage. */
 .site .motion-route-enter h1,
 .site .motion-route-enter h2 {
   animation: motion-heading-enter 880ms var(--motion-ease-out) both;
@@ -243,11 +231,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   ENICE public-page motion system
-   -------------------------------------------------------------------------- */
-
-/* Character-by-character hero introduction. The accessible name stays complete. */
 .site .motion-character-reveal {
   white-space: normal;
 }
@@ -268,7 +251,6 @@
   }
 }
 
-/* Every page gets a restrained, scroll-led entrance hierarchy. */
 .site .motion-scroll-reveal {
   opacity: 0;
   transform: translate3d(0, 24px, 0);
@@ -297,7 +279,6 @@
   transform: translate3d(0, 0, 0);
 }
 
-/* Subtle perspective response for cards; no pointer tracking or mobile dependency. */
 @media (hover: hover) and (pointer: fine) {
   .site .motion-stagger-item.is-motion-visible:hover,
   .site [data-motion-card]:hover,
@@ -308,7 +289,6 @@
   }
 }
 
-/* Ambient brand light lives behind content and never captures input. */
 .site #root {
   position: relative;
   isolation: isolate;
@@ -341,7 +321,6 @@
   }
 }
 
-/* Form, navigation and button feedback. */
 .site :is(button, a, input, textarea, select) {
   transition:
     color 240ms ease,
@@ -358,7 +337,6 @@
   transform: scale(0.985);
 }
 
-/* Legal documents reveal section-by-section, never as one oversized hidden block. */
 .site .legal-policy-item {
   opacity: 1;
   transform: none;
@@ -374,7 +352,6 @@
   transform: none;
 }
 
-/* On phones, legal copy must remain readable even if an observer cannot run. */
 @media (max-width: 767px) {
   .site .legal-policy-item,
   .site .legal-policy-item.motion-scroll-reveal,
@@ -386,7 +363,6 @@
   }
 }
 
-/* Keep long introductions readable on narrow screens. */
 @media (max-width: 640px) {
   .site .motion-character {
     animation-duration: 24ms;
@@ -408,7 +384,6 @@
   }
 }
 
-/* Accessibility and low-power preference: never leave content hidden. */
 @media (prefers-reduced-motion: reduce) {
   .site .motion-character,
   .site .motion-scroll-reveal,

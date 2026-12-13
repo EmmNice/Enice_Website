@@ -25,13 +25,6 @@ import {
   Tr,
 } from "@/components/admin/primitives";
 
-/**
- * The team.
- *
- * An invitation creates the account in `invited` state and returns a single-use token. The token is
- * emailed, and also shown once on screen, because the only copy stored server-side is its digest:
- * if the email does not arrive there is no way to recover it, only to reissue.
- */
 function TeamScreen() {
   const { identity } = useAdmin();
   const toast = useToast();
