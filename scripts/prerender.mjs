@@ -197,6 +197,46 @@ async function fetchPublishedArticles() {
 }
 
 /**
+ * A lightweight, no-JavaScript navigation shell for the first paint. The live React
+ * SiteHeader replaces this markup when the application mounts; both versions reserve
+ * exactly 64px so the hero does not move during that hand-off.
+ */
+function homeNavigationMarkup() {
+  return `<header data-prerendered-navigation class="fixed inset-x-0 top-0 z-50 border-b border-transparent bg-background/60 backdrop-blur-sm">
+    <div class="page-shell flex h-16 items-center justify-between gap-4">
+      <a href="/" aria-label="ENICE Group home" class="flex shrink-0 items-center gap-2.5 rounded-sm">
+        <img src="/brand/enice-mark.svg" alt="" width="32" height="32" class="logo-mark-dark h-8 w-auto" />
+        <img src="/brand/enice-mark-light.svg" alt="" width="32" height="32" class="logo-mark-light h-8 w-auto" />
+        <span class="flex items-baseline text-[1.3rem] tracking-tight"><span class="font-extrabold text-foreground">E</span><span class="-ml-px font-light tracking-[0.28em] text-foreground">NICE</span></span>
+        <span class="border-l border-border pl-2.5 text-[10px] font-semibold uppercase tracking-[0.32em] text-bone-faint">Group</span>
+      </a>
+      <nav aria-label="Main navigation" class="hidden items-center gap-1 lg:flex">
+        <a href="/" class="rounded-md px-3.5 py-2 text-[13px] font-medium text-bone-strong">Home</a>
+        <a href="/portfolio" class="rounded-md px-3.5 py-2 text-[13px] font-medium text-bone-strong">Products</a>
+        <a href="/about" class="rounded-md px-3.5 py-2 text-[13px] font-medium text-bone-strong">Company</a>
+        <a href="/docs" class="rounded-md px-3.5 py-2 text-[13px] font-medium text-bone-strong">Resources</a>
+      </nav>
+      <div class="flex items-center gap-2.5">
+        <a href="/contact" class="btn btn-primary btn-sm hidden lg:inline-flex">Contact <span aria-hidden="true">↗</span></a>
+        <details class="relative lg:hidden">
+          <summary aria-label="Open navigation menu" class="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-md border border-border text-foreground">
+            <span aria-hidden="true" class="text-xl leading-none">☰</span>
+          </summary>
+          <nav aria-label="Mobile navigation" class="absolute right-0 top-12 z-[60] grid min-w-48 gap-1 rounded-lg border border-border bg-background p-3 shadow-xl">
+            <a class="rounded-md px-3 py-2 text-sm text-foreground" href="/">Home</a>
+            <a class="rounded-md px-3 py-2 text-sm text-foreground" href="/portfolio">Products</a>
+            <a class="rounded-md px-3 py-2 text-sm text-foreground" href="/about">Company</a>
+            <a class="rounded-md px-3 py-2 text-sm text-foreground" href="/docs">Resources</a>
+            <a class="rounded-md px-3 py-2 text-sm text-foreground" href="/contact">Contact</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div data-prerendered-header-spacer aria-hidden="true" class="h-16 shrink-0"></div>`;
+}
+
+/**
  * The hero band, written into the shell at build time.
  *
  * The app is client rendered, so the served file had an empty root and the headline only existed
@@ -258,7 +298,7 @@ function heroMarkup(fields) {
   const secondaryLabel = text("secondaryCtaLabel", "Contact ENICE");
   const secondaryUrl = text("secondaryCtaUrl", "/contact");
 
-  return `<section class="hero-brand relative overflow-hidden" aria-labelledby="hero-heading"><div class="page-shell relative flex min-h-[68vh] flex-col justify-center py-20 sm:py-24 lg:py-28"><div class="mx-auto max-w-3xl text-center"><p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-electric sm:text-[11.5px]">${escapeText(eyebrow)}</p><h1 id="hero-heading" class="mt-5 text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[2.875rem] lg:text-[3.5rem]" style="text-wrap:balance">${withEmphasis(heading, "text-electric")}</h1><p class="mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-white sm:text-lg">${withEmphasis(lead, "text-white")}</p><div class="btn-stack mt-9 flex flex-wrap justify-center gap-3"><a class="btn btn-primary btn-lg group" href="${attr(primaryUrl)}">${escapeText(primaryLabel)}</a><a class="btn btn-secondary btn-lg group" href="${attr(secondaryUrl)}">${escapeText(secondaryLabel)}</a></div><p class="mt-6 text-[11.5px] text-bone-faint">ENICE Group is the technology brand of ENICE Technology Limited.</p></div></div></section>`;
+  return `<section data-prerendered-home-hero class="hero-brand relative overflow-hidden" aria-labelledby="hero-heading"><div class="page-shell relative flex min-h-[68vh] flex-col justify-center py-20 sm:py-24 lg:py-28"><div class="mx-auto max-w-3xl text-center"><p class="animate-hero-up text-[11px] font-semibold uppercase tracking-[0.16em] text-electric sm:text-[11.5px]" style="animation-delay:20ms">${escapeText(eyebrow)}</p><h1 id="hero-heading" class="animate-hero-up mt-5 text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.035em] text-white sm:text-[2.875rem] lg:text-[3.5rem]" style="animation-delay:60ms;text-wrap:balance">${withEmphasis(heading, "text-electric")}</h1><p class="animate-hero-up mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-white sm:text-lg" style="animation-delay:120ms">${withEmphasis(lead, "text-white")}</p><div class="animate-hero-up btn-stack mt-9 flex flex-wrap justify-center gap-3" style="animation-delay:180ms"><a class="btn btn-primary btn-lg group" href="${attr(primaryUrl)}">${escapeText(primaryLabel)}</a><a class="btn btn-secondary btn-lg group" href="${attr(secondaryUrl)}">${escapeText(secondaryLabel)}</a></div><p class="animate-hero-up mt-6 text-[11.5px] text-bone-faint" style="animation-delay:220ms">ENICE Group is the technology brand of ENICE Technology Limited.</p></div></div></section>`;
 }
 
 /** Puts pre-rendered markup inside the app root; the client replaces it on mount. */
@@ -298,7 +338,7 @@ async function main() {
     );
     return null;
   });
-  const homeBody = heroMarkup(heroFields);
+  const homeBody = `${homeNavigationMarkup()}${heroMarkup(heroFields)}`;
 
   let written = 0;
 

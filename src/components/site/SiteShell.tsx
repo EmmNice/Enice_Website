@@ -10,7 +10,7 @@
  * so the canvas covers the viewport before React boots and during overscroll.
  */
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
@@ -55,7 +55,10 @@ function usePublicPageMotion() {
       element.classList.add("motion-character-reveal");
     };
 
-    const heading = main.querySelector<HTMLElement>("h1");
+    // The homepage hero already has its own entrance animation in the build-generated HTML.
+    // Do not layer the global character-by-character reveal over that entrance.
+    const isPrerenderedHome = document.documentElement.dataset.prerenderedHomeHero === "true";
+    const heading = isPrerenderedHome ? null : main.querySelector<HTMLElement>("h1");
     if (heading) {
       const headingLength = heading.textContent?.length ?? 0;
       splitText(heading);
@@ -153,6 +156,15 @@ export function SiteShell({
   className?: string;
 }) {
   usePublicPageMotion();
+
+  // createRoot replaces the static first-paint HTML. Remove the entrance classes from the
+  // hydrated homepage hero before paint so its animation is not replayed a second time.
+  useLayoutEffect(() => {
+    if (document.documentElement.dataset.prerenderedHomeHero !== "true") return;
+    document.querySelectorAll<HTMLElement>("#main .hero-brand .animate-hero-up").forEach((element) => {
+      element.classList.remove("animate-hero-up");
+    });
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">

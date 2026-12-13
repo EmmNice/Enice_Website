@@ -57,6 +57,12 @@ try {
 dropPrerenderedHead();
 
 const rootElement = document.getElementById("root")!;
+// Preserve the fact that this page arrived with a build-generated hero. SiteShell uses
+// this marker to avoid replaying the entrance and character animations after createRoot
+// replaces the static markup with the live React tree.
+if (rootElement.querySelector("[data-prerendered-home-hero]")) {
+  document.documentElement.dataset.prerenderedHomeHero = "true";
+}
 createRoot(rootElement).render(
   <StrictMode>
     <GlobalErrorBoundary>
