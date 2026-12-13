@@ -229,7 +229,7 @@ function PulsePayPage() {
             <SectionIntro
               id="pulsepay-heading"
               level={1}
-              eyebrow={fieldText(header, "eyebrow", "Digital Banking & Financial Platform")}
+              eyebrow={fieldText(header, "eyebrow", "Digital Payment & Financial Platform")}
               heading={headingText}
               className="pulsepay-wordmark"
               leadClassName="max-w-3xl"
