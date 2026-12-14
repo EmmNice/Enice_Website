@@ -435,9 +435,10 @@ const APPROVED_PULSEPAY_FEATURES = [
   },
 ];
 
-async function applyAboutHeroCopyFix(): Promise<void> {
+export async function applyAboutPageCopyFix(): Promise<void> {
   const sql = db();
 
+  // Repair the persisted About hero heading, including older emphasis-marked variants.
   await sql`
     WITH candidate AS (
       SELECT
@@ -455,7 +456,7 @@ async function applyAboutHeroCopyFix(): Promise<void> {
         jsonb_set(
           normalized_fields,
           '{heading}',
-          to_jsonb('We build technology products. Then we operate them.'::text)
+          to_jsonb('We build technology products. [[Then we operate them.]]'::text)
         ) AS fields
       FROM candidate
       WHERE jsonb_typeof(normalized_fields) = 'object'
@@ -469,10 +470,27 @@ async function applyAboutHeroCopyFix(): Promise<void> {
      WHERE section.key = corrected.key
        AND corrected.fields IS DISTINCT FROM section.fields
   `;
+
+  // Keep the persisted What We Build copy aligned with the frontend fallback.
+  await sql`
+    UPDATE site_sections
+       SET fields = jsonb_set(
+         fields,
+         '{body}',
+         to_jsonb(replace(
+           fields->>'body',
+           'a Naira-native payment processing and digital banking system built for Nigerian businesses',
+           'a Naira-native payment processing and digital payment system built for Nigerian businesses'
+         ))
+       ),
+       updated_at = now()
+     WHERE key = 'about.build'
+       AND fields->>'body' LIKE '%a Naira-native payment processing and digital banking system built for Nigerian businesses%'
+  `;
 }
 
 export async function applyApprovedPulsePayCopy(): Promise<void> {
-  await applyAboutHeroCopyFix();
+  await applyAboutPageCopyFix();
 
   const sql = db();
   const existing = await sql<{ key: string }[]>`
