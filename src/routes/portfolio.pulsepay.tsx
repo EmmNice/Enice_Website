@@ -72,33 +72,6 @@ export const Route = createFileRoute("/portfolio/pulsepay")({
   component: PulsePayPage,
 });
 
-<<<<<<< HEAD
-/**
- * The payment-card mock, retoned onto the surface ramp.
- *
- * Was `linear-gradient(135deg, #1a2e6b …)` plus a grey `#c5cad4` card behind it, the old navy
- * brand colour and a light-theme grey. Both are built from the shared surface constants now, so
- * the card reads as the same material as the panels around it and cannot drift from them.
- */
-
-// Fallback content 
-//
-// The three blocks below are the *fallbacks* for the page's CMS sections, not its only source of
-// content. Each band reads `portfolio.pulsepay.*` and overlays whatever an administrator has
-// published, so the copy here is what paints before the CMS answers and what survives an outage ,
-// `useSectionFields` treats a degraded bootstrap as "not loaded" on purpose. See
-// `src/lib/cms/use-section.ts`.
-
-/**
- * Icons an editor may name on a CMS-managed capability card.
- *
- * A curated map rather than importing all of lucide, which would add a large amount of JavaScript
- * to the public bundle for the sake of a handful of names. Anything unrecognised falls back to a
- * neutral icon, so a typo degrades instead of leaving an empty tile. Same approach as
- * `CARD_ICONS` in src/routes/index.tsx.
- */
-=======
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
 const CARD_ICONS: Record<string, LucideIcon> = {
   BarChart3,
   Boxes,
@@ -210,11 +183,6 @@ function PulsePayPage() {
 
   return (
     <SiteShell className="product-theme-pulsepay">
-<<<<<<< HEAD
-      {/*  HERO  */}
-      {/*  HERO  */}
-=======
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section spacing="loose" grid glow="spread" aria-labelledby="pulsepay-heading">
         <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
           <div className="min-w-0">
@@ -257,12 +225,6 @@ function PulsePayPage() {
         </div>
       </Section>
 
-<<<<<<< HEAD
-      {/* FACTS STRIP */}
-      {/* A wrapping row rather than a fixed four-column grid: the grid was sized for four figures
-          and there are three, which left a quarter of the band empty. */}
-=======
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section spacing="tight" container="narrow" divider>
         <div className="flex flex-wrap justify-center gap-x-16 gap-y-8 sm:gap-x-24">
           {stats.map((s, i) => (
@@ -271,10 +233,6 @@ function PulsePayPage() {
         </div>
       </Section>
 
-<<<<<<< HEAD
-      {/* PLATFORM CAPABILITIES */}
-=======
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section divider glow="center" aria-labelledby="capabilities-heading">
         <SectionIntro
           id="capabilities-heading"
@@ -305,10 +263,6 @@ function PulsePayPage() {
         </div>
       </Section>
 
-<<<<<<< HEAD
-      {/* COMPLIANCE */}
-=======
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section container="narrow" tone="recessed" divider aria-labelledby="compliance-heading">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:items-center lg:gap-12">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
@@ -346,10 +300,6 @@ function PulsePayPage() {
         </div>
       </Section>
 
-<<<<<<< HEAD
-      {/*  CTA */}
-=======
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section container="prose" divider glow="center" aria-labelledby="cta-heading">
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Cta to="/waitlist" size="lg" icon="arrow">

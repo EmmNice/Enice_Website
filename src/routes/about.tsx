@@ -65,15 +65,10 @@ function normalizeAboutHeroHeading(heading: string): string {
     }
   }
 
-<<<<<<< HEAD
   if (plainHeading === DUPLICATED_ABOUT_HEADING || plainHeading.endsWith(duplicateSuffix)) {
     return heading.includes("[[Then we operate them.]]")
       ? "We build technology products. [[Then we operate them.]]"
       : APPROVED_ABOUT_HEADING;
-=======
-  if (heading.includes("[[Then we operate them.]]")) {
-    return "We build technology products. [[Then we operate them.]]";
->>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
   }
 
   return heading;
