@@ -1,35 +1,8 @@
 import { db, json } from "../db";
 
-/**
- * One-time corrections to copy that shipped before the products were separated.
- *
- * ## Why this is a migration and not just an edit
- *
- * The homepage, the PRIDE page, the roadmap and the FAQ answers are stored in `site_sections` and
- * `site_settings`, seeded once and then owned by the database. Changing the seed defaults in
- * `website.ts` would only affect a fresh install: `seedWebsiteDefaults` inserts with
- * `ON CONFLICT DO NOTHING`, so a site that already exists keeps the old wording forever.
- *
- * So this rewrites the rows that are already there. Two things changed:
- *
- *   1. The product is called PrideTrade.
- *   2. PrideTrade and PulsePay are separate products. The copy used to say PrideTrade sat in the
- *      same ecosystem as PulsePay, on a shared ledger and shared infrastructure, which is not true.
- *
- * ## Idempotent, and only runs once
- *
- * Every replacement is a no-op when its source text is absent, and a marker row in `site_settings`
- * stops the work repeating on every cold start. Re-running it by hand is safe.
- */
-
 const MARKER = "copy_fixes_pridetrade_v1";
 
-/**
- * Ordered: the long, specific sentences go first so a later short replacement cannot leave half of
- * one behind.
- */
 const REPLACEMENTS: [from: string, to: string][] = [
-  // ── Coupling claims: PrideTrade is not part of PulsePay's ecosystem ──
   [
     "PrideTrade is built into the same ecosystem as PulsePay. Move between crypto and traditional finance from a single account.",
     "PrideTrade runs on its own infrastructure, separate from PulsePay. One account for trading, custody and transfers.",
@@ -90,7 +63,6 @@ const REPLACEMENTS: [from: string, to: string][] = [
   ["cross-ecosystem transfers", "asset transfers"],
   ["Same KYC and monitoring as PulsePay", "KYC and monitoring built in from day one"],
 
-  // ── The brand rename, last: it must not run before the sentences above are matched ──
   ["PRIDE", "PrideTrade"],
 ];
 
@@ -103,8 +75,6 @@ export async function applyCopyFixes(): Promise<void> {
   if (existing.length > 0) return;
 
   for (const [from, to] of REPLACEMENTS) {
-    // `fields` and `value` are jsonb; casting to text, replacing and casting back keeps every
-    // replacement in one statement and leaves the JSON shape untouched.
     await sql`
       UPDATE site_sections
          SET fields = replace(fields::text, ${from}, ${to})::jsonb,
@@ -124,15 +94,6 @@ export async function applyCopyFixes(): Promise<void> {
   `;
 }
 
-/**
- * The PulsePay page repositioned from a card issuer to a full digital banking platform.
- *
- * The hero, the six capability cards and the compliance paragraph are stored per section, and the
- * cards are an array: patching sentences inside them would leave a half-renamed grid. So this sets
- * the three sections' fields outright, which is what an editor would have done in the manager.
- *
- * Its own marker, so it still runs on a site where the PrideTrade corrections already applied.
- */
 const PULSEPAY_MARKER = "copy_fixes_pulsepay_banking_v1";
 
 const PULSEPAY_FEATURES = [
@@ -205,7 +166,6 @@ export async function applyPulsePayCopy(): Promise<void> {
      WHERE key = 'portfolio.pulsepay.features'
   `;
 
-  // The compliance paragraph keeps its four mechanism pills; only the sentence goes.
   await sql`
     UPDATE site_sections
        SET fields = jsonb_set(
@@ -218,7 +178,6 @@ export async function applyPulsePayCopy(): Promise<void> {
      WHERE key = 'portfolio.pulsepay.compliance'
   `;
 
-  // Defensive: the sentence may also sit in any other section an editor has touched.
   await sql`
     UPDATE site_sections
        SET fields = replace(
@@ -235,15 +194,6 @@ export async function applyPulsePayCopy(): Promise<void> {
   `;
 }
 
-/**
- * PrideTrade repositioned from a crypto desk to a standalone multi-currency platform.
- *
- * Same shape as the PulsePay correction above: the hero, the three boxes under it and the four
- * capability cards are rows, and the cards are an array, so the section fields are set outright.
- *
- * It also drops the last trace of the shared-ecosystem claim, which was a fact row reading
- * "Same ledger / As PulsePay".
- */
 const PRIDE_MARKER = "copy_fixes_pridetrade_platform_v1";
 
 const PRIDE_CAPABILITIES = [
@@ -317,7 +267,6 @@ export async function applyPrideTradeCopy(): Promise<void> {
      WHERE key = 'portfolio.pride.highlights'
   `;
 
-  // The last row that still tied the two products together.
   await sql`
     UPDATE site_sections
        SET fields = replace(fields::text, 'Same ledger', 'Own ledger')::jsonb
@@ -330,16 +279,6 @@ export async function applyPrideTradeCopy(): Promise<void> {
   `;
 }
 
-/**
- * Repairs sections whose `fields` column ended up holding a JSON *string* rather than an object.
- *
- * The first run of the corrections above passed `JSON.stringify(...)` into a `::jsonb` cast, and the
- * driver had already encoded the value, so Postgres stored the document as a string scalar. The
- * content inside is correct; only its shape is wrong, which is enough to make the page fall back to
- * its built-in copy. `#>> '{}'` pulls the inner text out and parses it back into an object.
- *
- * Idempotent: once no row has a string in `fields`, it updates nothing.
- */
 export async function normalizeSectionFields(): Promise<void> {
   const sql = db();
   await sql`
@@ -349,13 +288,6 @@ export async function normalizeSectionFields(): Promise<void> {
   `;
 }
 
-/**
- * The site stopped describing ENICE as a two-product company.
- *
- * PulsePay and PrideTrade are what exists today, not the whole of what ENICE will build, so the
- * portfolio copy no longer counts the products or presents them as the complete set. The bands that
- * said "two products" now say what is live and leave room for the rest.
- */
 const PORTFOLIO_MARKER = "copy_fixes_portfolio_growth_v1";
 
 const PORTFOLIO_PAIRS: [string, string][] = [
@@ -413,10 +345,6 @@ export async function applyPortfolioCopy(): Promise<void> {
   `;
 }
 
-/**
- * The homepage bands still carried the three-product story, including the claim that everything
- * shared one engine. They now name what exists and say plainly that each product stands alone.
- */
 const HOME_MARKER = "copy_fixes_home_products_v1";
 
 const HOME_PAIRS: [string, string][] = [
@@ -448,7 +376,6 @@ export async function applyHomeCopy(): Promise<void> {
     `;
   }
 
-  // The unused product grid still listed three offerings, two of them suspended. Real deletion.
   await sql`
     UPDATE site_sections
        SET fields = jsonb_set(fields, '{items}', '[]'::jsonb)
@@ -461,13 +388,6 @@ export async function applyHomeCopy(): Promise<void> {
   `;
 }
 
-/**
- * Applies the approved PulsePay website copy to existing CMS rows.
- *
- * CMS values take precedence over route fallbacks, so changing source defaults alone does not
- * change a published page. This versioned correction updates the live rows once while preserving
- * unrelated fields and content edited elsewhere in the Website Manager.
- */
 const APPROVED_PULSEPAY_COPY_MARKER = "copy_fixes_pulsepay_approved_copy_v1";
 
 const APPROVED_PULSEPAY_FEATURES = [
@@ -515,15 +435,10 @@ const APPROVED_PULSEPAY_FEATURES = [
   },
 ];
 
-/**
- * Repairs the duplicated About hero heading independently of the PulsePay copy marker.
- *
- * This is deliberately safe to run on every dashboard load: it changes only the known
- * duplicated legacy heading and leaves any other editor-authored heading untouched.
- */
-async function applyAboutHeroCopyFix(): Promise<void> {
+export async function applyAboutPageCopyFix(): Promise<void> {
   const sql = db();
 
+  // Repair the persisted About hero heading, including older emphasis-marked variants.
   await sql`
     WITH candidate AS (
       SELECT
@@ -541,7 +456,7 @@ async function applyAboutHeroCopyFix(): Promise<void> {
         jsonb_set(
           normalized_fields,
           '{heading}',
-          to_jsonb('We build technology products. Then we operate them.'::text)
+          to_jsonb('We build technology products. [[Then we operate them.]]'::text)
         ) AS fields
       FROM candidate
       WHERE jsonb_typeof(normalized_fields) = 'object'
@@ -555,11 +470,27 @@ async function applyAboutHeroCopyFix(): Promise<void> {
      WHERE section.key = corrected.key
        AND corrected.fields IS DISTINCT FROM section.fields
   `;
+
+  // Keep the persisted What We Build copy aligned with the frontend fallback.
+  await sql`
+    UPDATE site_sections
+       SET fields = jsonb_set(
+         fields,
+         '{body}',
+         to_jsonb(replace(
+           fields->>'body',
+           'a Naira-native payment processing and digital banking system built for Nigerian businesses',
+           'a Naira-native payment processing and digital payment system built for Nigerian businesses'
+         ))
+       ),
+       updated_at = now()
+     WHERE key = 'about.build'
+       AND fields->>'body' LIKE '%a Naira-native payment processing and digital banking system built for Nigerian businesses%'
+  `;
 }
 
 export async function applyApprovedPulsePayCopy(): Promise<void> {
-  // Run before the PulsePay marker check so About can never be skipped by that marker.
-  await applyAboutHeroCopyFix();
+  await applyAboutPageCopyFix();
 
   const sql = db();
   const existing = await sql<{ key: string }[]>`

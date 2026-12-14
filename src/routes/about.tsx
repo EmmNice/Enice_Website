@@ -1,4 +1,3 @@
-
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "@/lib/site";
 import {
@@ -47,36 +46,34 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-// Page content 
-
-/**
- * Corrects the one known duplicated About hero heading.
- *
- * The CMS remains the source of the heading. This only changes the exact duplicated
- * sentence and leaves other CMS heading edits untouched.
- */
-const APPROVED_ABOUT_HEADING =
-  "We build technology products. Then we operate them.";
+const APPROVED_ABOUT_HEADING = "We build technology products. Then we operate them.";
 
 const DUPLICATED_ABOUT_HEADING =
   "We build technology products. Then we operate them. Then we operate them.";
 
 function normalizeAboutHeroHeading(heading: string): string {
-  const plainHeading = heading.replace(/\[\[|\]\]/g, "").trim();
+  const plainHeading = heading.replace(/\[\[|\]\]/g, "").replace(/\s+/g, " ").trim();
+  const duplicateSuffix = " Then we operate them.";
 
-  if (plainHeading !== DUPLICATED_ABOUT_HEADING) {
-    return heading;
+  // CMS content can retain an older duplicated ending, sometimes with emphasis markers.
+  if (plainHeading.startsWith(APPROVED_ABOUT_HEADING)) {
+    const remainder = plainHeading.slice(APPROVED_ABOUT_HEADING.length);
+    if (!remainder || /^([.!?]\s*)*$/.test(remainder)) {
+      return heading.includes("[[Then we operate them.]]")
+        ? "We build technology products. [[Then we operate them.]]"
+        : APPROVED_ABOUT_HEADING;
+    }
   }
 
-  // Keep the existing highlighted phrase if the CMS heading uses it.
-  if (heading.includes("[[Then we operate them.]]")) {
-    return "We build technology products. [[Then we operate them.]]";
+  if (plainHeading === DUPLICATED_ABOUT_HEADING || plainHeading.endsWith(duplicateSuffix)) {
+    return heading.includes("[[Then we operate them.]]")
+      ? "We build technology products. [[Then we operate them.]]"
+      : APPROVED_ABOUT_HEADING;
   }
 
-  return APPROVED_ABOUT_HEADING;
+  return heading;
 }
 
-/** The band number, at the one size and weight every band uses. */
 function BandNumber({ children }: { children: string }) {
   return (
     <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-bone-faint">
@@ -85,19 +82,6 @@ function BandNumber({ children }: { children: string }) {
   );
 }
 
-// Component 
-
-/**
- * One of the About page's numbered prose bands.
- *
- * The bands are structurally identical, a number, a heading, and a few paragraphs, so they
- * share this component rather than repeating the markup. The `dark` variant this used to carry is
- * gone: the site is one continuous near-black environment, so there is no longer a light band for
- * a dark band to contrast with, and every copy of the component now renders identically.
- *
- * Paragraphs come from the section's `body`, separated by blank lines. The built-in copy is used
- * until the section is edited.
- */
 function ProseBand({
   number,
   sectionKey,
@@ -129,7 +113,6 @@ function ProseBand({
           />
         </h2>
       </div>
-      {/* Long-form copy stays selectable — selection is disabled globally on the site. */}
       <div data-allow-select className="space-y-6">
         {rendered.map((paragraph, i) => (
           <p key={i} className="type-body">
@@ -142,7 +125,6 @@ function ProseBand({
 }
 
 function AboutPage() {
-  // Editable bands, each falling back to the copy below until the section is edited.
   const hero = useSectionFields("about.hero");
   const acronym = useSectionFields("about.acronym");
   const values = useSectionFields("about.values");
@@ -151,13 +133,6 @@ function AboutPage() {
   const leadership = useSectionFields("about.leadership");
   const closing = useSectionFields("about.closing");
 
-  /**
-   * The five words the name is built from.
-   *
-   * The initial shown against each word is taken from the word itself rather than stored, so the
-   * column of letters always spells whatever the words actually spell. Hardcoding "E N I C E" beside
-   * editable text would let the two drift until the page claimed an acronym it no longer formed.
-   */
   const acronymEntries = fieldItems(acronym, "items", ACRONYM, (row) => {
     const word = typeof row.title === "string" ? row.title.trim() : "";
     if (!word) return null;
@@ -167,7 +142,6 @@ function AboutPage() {
     };
   });
 
-  // The principles cards. Numbering is positional, so nobody maintains /01, /02 by hand.
   const principles = fieldItems(values, "items", PRINCIPLES, (row) => {
     const title = typeof row.title === "string" ? row.title.trim() : "";
     if (!title) return null;
@@ -177,23 +151,12 @@ function AboutPage() {
     };
   });
 
-  /**
-   * How many products are actually live, read from the shared product registry.
-   *
-   * The prose below used to say "our two current products" with the count written by hand, which
-   * is the same failure the homepage hit: the registry in `navigation.ts` is the only thing that
-   * knows what has shipped, and a hardcoded count silently goes stale the day one does. The named
-   * products stay in the copy, only the figure is derived.
-   */
   const liveProducts = PRODUCTS.filter((p) => p.stage === "available").length;
 
-  // "What We Build". The count is substituted into whichever paragraph names it, so the figure
-  // stays derived whether the copy comes from the CMS or from `BUILD_COPY`.
   const buildParagraphs = fieldParagraphs(build, "body", BUILD_COPY).map((paragraph) =>
     paragraph.split(PRODUCT_COUNT_TOKEN).join(String(liveProducts)),
   );
 
-  // The sector tiles. `title` is the label; rows without one are skipped.
   const verticals = fieldItems(verticalsSection, "items", VERTICALS, (row) => {
     const label = typeof row.title === "string" ? row.title.trim() : "";
     if (!label) return null;
@@ -203,7 +166,6 @@ function AboutPage() {
     };
   });
 
-  // The founding team cards: role, scope, and the three letters in the avatar tile.
   const team = fieldItems(leadership, "items", LEADERSHIP, (row) => {
     const role = typeof row.title === "string" ? row.title.trim() : "";
     if (!role) return null;
@@ -214,13 +176,11 @@ function AboutPage() {
     };
   });
 
-  // The executive-contact note, with the anchor rebuilt around the address. See `LEADERSHIP_NOTE`.
   const note = fieldText(leadership, "subheading", LEADERSHIP_NOTE);
   const noteEmailAt = note.indexOf(CORPORATE_EMAIL);
 
   return (
     <SiteShell>
-      {/* 1. HERO */}
       <Section
         spacing="loose"
         container="narrow"
@@ -228,23 +188,12 @@ function AboutPage() {
         glow="spread"
         aria-labelledby="about-heading"
       >
-        {/*
-          No [[highlight]] in the default heading.
-
-          The highlight put a full line of ~56px electric at the top of the page. Electric is the small
-          accent — at display size it stops reading as an accent and starts reading as a electric
-          website. The capability is still there for an editor emphasising a short phrase.
-        */}
         <SectionIntro
           level={1}
           id="about-heading"
           eyebrow={fieldText(hero, "eyebrow", "About ENICE Group")}
           heading={normalizeAboutHeroHeading(
-            fieldText(
-              hero,
-              "heading",
-              "We build technology products. Then we operate them.",
-            ),
+            fieldText(hero, "heading", "We build technology products. Then we operate them."),
           )}
           className="max-w-5xl"
           leadClassName="max-w-4xl"
@@ -256,7 +205,6 @@ function AboutPage() {
         />
       </Section>
 
-      {/* 1. WHAT THE NAME STANDS FOR */}
       <Section container="narrow" divider aria-labelledby="about-acronym-heading">
         <Reveal>
           <div className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
@@ -276,23 +224,12 @@ function AboutPage() {
               </p>
             </div>
 
-            {/*
-              A list, not a grid. `HairlineGrid` tops out at four columns, so five letters would
-              wrap three-then-two and the acronym would stop reading in order. Stacked, the initials
-              form a single column that spells the name top to bottom, which is the one arrangement
-              that makes the point without a caption explaining it.
-            */}
             <ol className="-mt-1">
               {acronymEntries.map(({ word, description }) => (
                 <li
                   key={word}
                   className="flex items-baseline gap-6 border-t border-border py-5 first:border-t-0 first:pt-0 sm:gap-8"
                 >
-                  {/*
-                    Decorative: the initial is the first letter of the word beside it, so a screen
-                    reader announcing both would read "E, Empower". Fixed width and tabular figures
-                    keep the letters on one axis regardless of how wide each glyph is.
-                  */}
                   <span
                     aria-hidden
                     className="w-7 shrink-0 text-center font-mono text-2xl font-semibold leading-none text-electric sm:w-8 sm:text-[1.75rem]"
@@ -310,7 +247,6 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* 2. OUR STORY */}
       <Section container="narrow" divider aria-labelledby="about-story-heading">
         <Reveal>
           <ProseBand
@@ -327,7 +263,6 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* 3. OUR MISSION */}
       <Section container="narrow" divider aria-labelledby="about-mission-heading">
         <Reveal>
           <ProseBand
@@ -344,7 +279,6 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/*  4. WHAT WE BUILD */}
       <Section
         container="narrow"
         tone="recessed"
@@ -376,12 +310,9 @@ function AboutPage() {
           </div>
         </Reveal>
 
-        {/* Verticals grid */}
         <HairlineGrid columns={3} className="mt-14">
           {verticals.map((v, i) => (
             <Reveal key={v.label} delay={i * 50} className="flex">
-              {/* Cells keep the grid's default `bg-background`, so inside this one recessed band
-                  they read as wells cut into the surface rather than as another colour block. */}
               <div className="flex h-full flex-col p-8">
                 <Eyebrow className="text-[10px] tracking-[0.2em]">{v.label}</Eyebrow>
                 <p className="type-body mt-3">{v.description}</p>
@@ -391,7 +322,6 @@ function AboutPage() {
         </HairlineGrid>
       </Section>
 
-      {/* 5. LEADERSHIP */}
       <Section
         id="leadership"
         className="scroll-mt-24"
@@ -408,10 +338,6 @@ function AboutPage() {
                 accentClassName="text-electric"
               />
             </h2>
-            {/* This lead stays in code. `featureGrid` carries one `subheading`, and the note under
-                the cards claimed it because that sentence is the one an editor actually changes —
-                it carries the contact address. A second prose field would mean editing the shared
-                schema, which is a wider change than this band deserves. */}
             <p className="type-lead mt-5">
               ENICE Group was founded by operators and engineers who spent years inside the problems
               they now build solutions for.
@@ -423,7 +349,6 @@ function AboutPage() {
           {team.map((m, i) => (
             <Reveal key={m.role} delay={i * 60} className="flex">
               <Panel className="flex h-full flex-col gap-5 p-7">
-                {/* Avatar placeholder */}
                 <span
                   aria-hidden
                   className="grid h-14 w-14 place-items-center rounded-xl border border-electric/20 bg-electric/[0.07]"
@@ -465,7 +390,6 @@ function AboutPage() {
         </Reveal>
       </Section>
 
-      {/* 6. OUR PRINCIPLES */}
       <Section container="narrow" divider aria-labelledby="about-principles-heading">
         <Reveal>
           <div className="max-w-4xl">
@@ -508,7 +432,6 @@ function AboutPage() {
         </div>
       </Section>
 
-      {/* 7. LOOKING AHEAD */}
       <Section container="narrow" divider glow="center" aria-labelledby="about-outlook-heading">
         <Reveal>
           <ProseBand
@@ -524,7 +447,6 @@ function AboutPage() {
           />
         </Reveal>
 
-        {/* Closing statement */}
         <Reveal>
           <blockquote
             data-allow-select

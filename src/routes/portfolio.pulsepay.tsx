@@ -80,7 +80,7 @@ export const Route = createFileRoute("/portfolio/pulsepay")({
  * the card reads as the same material as the panels around it and cannot drift from them.
  */
 
-// ─── Fallback content ─────────────────────────────────────────────────────────
+// Fallback content 
 //
 // The three blocks below are the *fallbacks* for the page's CMS sections, not its only source of
 // content. Each band reads `portfolio.pulsepay.*` and overlays whatever an administrator has
@@ -220,8 +220,8 @@ function PulsePayPage() {
 
   return (
     <SiteShell className="product-theme-pulsepay">
-      {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
-      {/* ═══ HERO ═══════════════════════════════════════════════════════════ */}
+      {/*  HERO  */}
+      {/*  HERO  */}
       <Section spacing="loose" grid glow="spread" aria-labelledby="pulsepay-heading">
         <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
           {/* ── Copy ── */}
@@ -266,7 +266,7 @@ function PulsePayPage() {
         </div>
       </Section>
 
-      {/* ═══ FACTS STRIP ════════════════════════════════════════════════════ */}
+      {/* FACTS STRIP */}
       {/* A wrapping row rather than a fixed four-column grid: the grid was sized for four figures
           and there are three, which left a quarter of the band empty. */}
       <Section spacing="tight" container="narrow" divider>
@@ -277,7 +277,7 @@ function PulsePayPage() {
         </div>
       </Section>
 
-      {/* ═══ PLATFORM CAPABILITIES ══════════════════════════════════════════ */}
+      {/* PLATFORM CAPABILITIES */}
       <Section divider glow="center" aria-labelledby="capabilities-heading">
         <SectionIntro
           id="capabilities-heading"
@@ -308,7 +308,7 @@ function PulsePayPage() {
         </div>
       </Section>
 
-      {/* ═══ COMPLIANCE ═════════════════════════════════════════════════════ */}
+      {/* COMPLIANCE */}
       <Section container="narrow" tone="recessed" divider aria-labelledby="compliance-heading">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:items-center lg:gap-12">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
@@ -346,7 +346,7 @@ function PulsePayPage() {
         </div>
       </Section>
 
-      {/* ═══ CTA ════════════════════════════════════════════════════════════ */}
+      {/*  CTA */}
       <Section container="prose" divider glow="center" aria-labelledby="cta-heading">
         {/*Remove Ready to integrate
          <SectionIntro
