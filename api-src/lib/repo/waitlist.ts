@@ -1,11 +1,3 @@
-/**
- * PulsePay waitlist storage.
- *
- * Every query here is parameterised; nothing is concatenated into SQL except the fixed column
- * list and the ORDER BY, which is chosen from an allowlist. The public signup path
- * (`joinWaitlist`) can create a row and nothing else: it cannot read, list or alter anyone.
- */
-
 import type {
   WaitlistEntry,
   WaitlistSegment,
@@ -63,15 +55,8 @@ function mapRow(row: Row): WaitlistEntry {
   };
 }
 
-// ─── Public signup ───────────────────────────────────────────────────────────
-
 export type JoinOutcome = "joined" | "already_joined";
 
-/**
- * Creates a registration. A repeat of an existing email or phone is reported as
- * `already_joined` rather than as an error, and deliberately reveals nothing else about the
- * existing row: the public form must not become a way to learn who is on the list.
- */
 export async function joinWaitlist(input: {
   name: string;
   email: string;
@@ -97,8 +82,6 @@ export async function joinWaitlist(input: {
   }
 }
 
-// ─── Admin: listing ──────────────────────────────────────────────────────────
-
 export interface ListParams {
   search?: string;
   status?: string;
@@ -116,7 +99,6 @@ const SORTS: Record<string, string> = {
   name: "lower(name) ASC",
 };
 
-/** Escapes LIKE wildcards so a search for `50%` matches the text, not "everything". */
 function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
@@ -127,14 +109,7 @@ function filters(sql: ReturnType<typeof db>, p: ListParams) {
   const term = p.search?.trim();
   if (term) {
     const like = likePattern(term);
-    // Phone is stored as +<digits>, so a search is also tried against the digits alone, which
-    // lets "0803 123" and "803123" both find a +234803123... number.
     const digits = term.replace(/\D/g, "");
-    /*
-     * A number typed the way people write it (0803 123 4567) has to find the row stored the way
-     * we keep it (+2348031234567), so every plausible spelling is tried: the digits as typed, the
-     * international form, and the last ten digits, which is the part both forms share.
-     */
     const variants = new Set<string>();
     if (digits.length >= 3) {
       variants.add(digits);
@@ -192,7 +167,6 @@ export async function listWaitlist(
   return { entries: rows.map(mapRow), total: Number(count[0]?.n ?? 0) };
 }
 
-/** Every row matching the filters, for CSV export. Capped so one request cannot exhaust memory. */
 export async function exportWaitlist(p: ListParams): Promise<WaitlistEntry[]> {
   const sql = db();
   const where = filters(sql, p);
@@ -241,8 +215,6 @@ export async function waitlistStats(): Promise<WaitlistStats> {
   };
 }
 
-// ─── Admin: reading and updating one ─────────────────────────────────────────
-
 export async function getWaitlistEntry(id: string): Promise<WaitlistEntry | null> {
   const rows = await db()<Row[]>`
     SELECT ${db().unsafe(COLUMNS)} FROM pulsepay_waitlist WHERE id = ${id}
@@ -254,15 +226,10 @@ export interface WaitlistPatch {
   status?: unknown;
   segment?: unknown;
   notes?: unknown;
-  /** `true` records consent now; `false` withdraws it. Only an admin acting on a request. */
   consent?: unknown;
   markContacted?: unknown;
 }
 
-/**
- * Applies an administrator's edit. Only the fields present are changed, and each is validated
- * against the same vocabulary the database constraints enforce.
- */
 export async function updateWaitlistEntry(
   id: string,
   patch: WaitlistPatch,
@@ -293,8 +260,6 @@ export async function updateWaitlistEntry(
     notes = patch.notes.trim().slice(0, 2000);
   }
 
-  // Consent changes are explicit and timestamped. Withdrawing keeps the row, so the person is not
-  // silently re-added on their next signup, but stops them ever being notified.
   let consent = current.consent;
   let consentAt = current.consentAt;
   let unsubscribedAt = current.unsubscribedAt;
@@ -312,7 +277,6 @@ export async function updateWaitlistEntry(
 
   const contactedAt =
     patch.markContacted === true ? new Date().toISOString() : current.lastContactedAt;
-  // Marking someone contacted from "new" is the obvious next state; do not make the admin do both.
   if (patch.markContacted === true && status === "new" && patch.status === undefined) {
     status = "contacted";
   }
@@ -339,10 +303,6 @@ export async function updateWaitlistEntry(
   }
 }
 
-/**
- * Permanently removes a registration. For a person asking to be erased; withdrawing consent
- * (which keeps the row) is `updateWaitlistEntry`.
- */
 export async function deleteWaitlistEntry(id: string): Promise<WaitlistEntry> {
   const entry = await getWaitlistEntry(id);
   if (!entry) throw notFound("That registration");
@@ -350,13 +310,6 @@ export async function deleteWaitlistEntry(id: string): Promise<WaitlistEntry> {
   return entry;
 }
 
-// ─── Launch notifications ────────────────────────────────────────────────────
-
-/**
- * The people who may be told about the launch: consented, not withdrawn, and not already told.
- * This is the only place that decides who is notifiable, so the preview count and the actual
- * send can never disagree.
- */
 export async function notifiableRecipients(): Promise<
   { id: string; name: string; email: string }[]
 > {

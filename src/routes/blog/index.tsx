@@ -14,22 +14,6 @@ import {
 } from "@/lib/cms/public-client";
 import { cn } from "@/lib/utils";
 
-/**
- * The blog index.
- *
- * Reads from `/api/site/content/blog`, the ENICE Website Manager's own public API, rather than
- * from an external CMS. Same-origin, so it needs no CSP allowance, and edge-cached, so the common
- * case never reaches the database.
- */
-
-/**
- * One post card.
- *
- * The whole card is a single link, and nothing inside it is interactive: a card with a nested
- * "Read article" anchor gives a keyboard user two stops for one destination and makes the hit area
- * ambiguous for everyone else. The read affordance is therefore a `span` that the card's own hover
- * lights up.
- */
 function PostCard({ post }: { post: PublicSummary }) {
   return (
     <Link
@@ -39,8 +23,6 @@ function PostCard({ post }: { post: PublicSummary }) {
     >
       {post.coverImageUrl && (
         <div className="mb-5 overflow-hidden rounded-lg border border-border">
-          {/* A fixed ratio, because the content model stores no dimensions: without one, every
-              card resizes as its cover arrives and the whole grid reflows under the pointer. */}
           <img
             src={post.coverImageUrl}
             alt={post.title}
@@ -63,7 +45,6 @@ function PostCard({ post }: { post: PublicSummary }) {
         </span>
       )}
 
-      {/* `h2`, one level below the page title — the card grid is the page's only content level. */}
       <h2 className="text-base leading-snug font-semibold tracking-tight text-foreground transition-colors group-hover:text-electric">
         {post.title}
       </h2>
@@ -91,12 +72,6 @@ function PostCard({ post }: { post: PublicSummary }) {
   );
 }
 
-/**
- * The empty state.
- *
- * Deliberate rather than broken: the same panel treatment as a post card, so a blog with nothing
- * in it yet still looks like a finished page.
- */
 function EmptyState() {
   return (
     <Panel tone="quiet" className="flex flex-col items-center px-8 py-20 text-center">
@@ -114,12 +89,6 @@ function EmptyState() {
   );
 }
 
-/**
- * The loading grid. Same card footprint, so the page does not jump when the posts arrive.
- *
- * The placeholders are decorative, but the wait itself is information: the status role announces it
- * once instead of leaving a screen-reader user on a page that reads as permanently empty.
- */
 function LoadingGrid() {
   return (
     <div role="status" aria-label="Loading posts">
@@ -142,7 +111,6 @@ function BlogPage() {
     let cancelled = false;
 
     fetchContentList("blog", { limit: 60 }).then((result) => {
-      // Guarded so a navigation away mid-flight cannot set state on an unmounted component.
       if (cancelled) return;
       setPosts(result.items);
       setCategories(result.categories);
@@ -171,10 +139,6 @@ function BlogPage() {
         />
       </Section>
 
-      {/* The filter bar is only worth showing once there is more than one category to pick.
-          It is a toolbar rather than a band — hence a plain sticky strip around `Container`, not a
-          `Section`: it sits under the 4rem header and separates with a hairline and the canvas
-          behind it rather than a colour of its own. */}
       {!loading && categories.length > 1 && (
         <div className="sticky top-16 z-30 border-y border-border bg-background/85 backdrop-blur-xl">
           <Container>

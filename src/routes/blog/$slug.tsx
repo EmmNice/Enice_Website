@@ -13,21 +13,6 @@ import {
 } from "@/lib/cms/public-client";
 import { cn } from "@/lib/utils";
 
-/**
- * A blog article.
- *
- * Content comes from the ENICE Website Manager's public API. The layout itself lives in
- * `ArticleView`, which the admin panel's preview also renders, so what an author previews is
- * produced by the same code that serves this page.
- */
-
-/**
- * The "more from" list under an article.
- *
- * Each entry is one link with nothing interactive inside it, so a keyboard user gets one stop per
- * post rather than two, and the heading level continues the article's outline (`h2` under the
- * article title, `h3` per post).
- */
 function RelatedPosts({ related }: { related: PublicArticle["related"] }) {
   if (related.length === 0) return null;
 
@@ -77,7 +62,6 @@ function ArticlePage() {
 
   return (
     <SiteShell>
-      {/* `prose` is the 46rem measure: the reading column, not the page width. */}
       <Section spacing="loose" container="prose">
         <ArticleView
           article={{
@@ -100,14 +84,6 @@ function ArticlePage() {
 }
 
 export const Route = createFileRoute("/blog/$slug")({
-  /**
-   * Loaded before render so `head()` can build the title, description and structured data from the
-   * real article rather than guessing from the slug.
-   *
-   * The API resolves SEO server-side, applying overrides, then values derived from the content,
-   * then the site defaults, so this route consumes finished metadata instead of reimplementing
-   * that precedence.
-   */
   loader: async ({ params }) => {
     const article = await fetchArticle("blog", params.slug);
     if (!article) throw notFound();
@@ -115,8 +91,6 @@ export const Route = createFileRoute("/blog/$slug")({
   },
 
   head: ({ params, loaderData }) => {
-    // `loaderData` is absent while the loader is pending or if it threw; the slug-derived
-    // fallbacks keep the tags populated rather than empty.
     const url = loaderData?.item.url
       ? `${SITE_URL}${loaderData.item.url}`
       : `${SITE_URL}/blog/${params.slug}`;

@@ -20,8 +20,6 @@ export const Route = createFileRoute("/docs")({
   component: DocsPage,
 });
 
-// ─── Page ────────────────────────────────────────────────────────────────────
-
 function DocsPage() {
   const [active, setActive] = useState("introduction");
 
@@ -32,8 +30,6 @@ function DocsPage() {
 
   return (
     <SiteShell>
-      {/* Page header. Was a `bg-secondary/40` strip with a hard bottom rule; the dark system
-          separates bands with rhythm and ambient light instead of a tinted block. */}
       <Section spacing="tight" glow="center" aria-labelledby="docs-heading">
         <SectionIntro
           level={1}
@@ -54,9 +50,7 @@ function DocsPage() {
         </SectionIntro>
       </Section>
 
-      {/* Body: sidebar + content */}
       <Section spacing="tight" divider containerClassName="flex gap-0 lg:gap-12">
-        {/* Sticky sidebar */}
         <aside className="hidden w-52 shrink-0 lg:block">
           <div className="sticky top-24">
             <Eyebrow muted className="mb-3 text-[10px] tracking-[0.22em]">
@@ -98,10 +92,7 @@ function DocsPage() {
           </div>
         </aside>
 
-        {/* Main content. A nested `<main>` used to sit inside the shell's own `<main>`, which gave
-            the page two main landmarks and made the skip link ambiguous. */}
         <div data-allow-select className="min-w-0 flex-1">
-          {/* ── INTRODUCTION ── */}
           <DocSection id="introduction" title="Introduction">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               The ENICE Core API gives verified partners programmatic access to our infrastructure:
@@ -152,7 +143,6 @@ ${API_BASE_URL}
             />
           </DocSection>
 
-          {/* ── AUTHENTICATION ── */}
           <DocSection id="authentication" title="Authentication">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               The API uses scoped Bearer tokens issued through the ENICE Partner Console. Tokens are
@@ -222,7 +212,6 @@ curl <span class="text-bone-strong">${API_BASE_URL}/core</span> \\
             />
           </DocSection>
 
-          {/* ── ERRORS & RATE LIMITS ── */}
           <DocSection id="errors" title="Errors & Rate Limits">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               The API uses standard HTTP status codes. All error bodies follow a consistent shape so
@@ -293,7 +282,6 @@ X-RateLimit-Reset:     <span class="text-bone-soft">1751500860</span>`}
             />
           </DocSection>
 
-          {/* ── WALLETS ── */}
           <DocSection id="wallets" title="Wallets">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               PulsePay offers digital payments, money transfers, virtual cards, bill payments and
@@ -301,7 +289,6 @@ X-RateLimit-Reset:     <span class="text-bone-soft">1751500860</span>`}
               supported operations.
             </p>
 
-            {/* List wallet */}
             <div className="mt-10">
               <div className="flex items-center gap-3">
                 <MethodBadge method="GET" />
@@ -364,7 +351,6 @@ X-RateLimit-Reset:     <span class="text-bone-soft">1751500860</span>`}
               />
             </div>
 
-            {/* Create wallet */}
             <div className="mt-12 border-t border-border pt-10">
               <div className="flex items-center gap-3">
                 <MethodBadge method="POST" />
@@ -427,7 +413,6 @@ X-RateLimit-Reset:     <span class="text-bone-soft">1751500860</span>`}
             </div>
           </DocSection>
 
-          {/* ── LEDGER ── */}
           <DocSection id="ledger" title="Ledger">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               The ENICE Core ledger is a double-entry, append-only transaction log. Every financial
@@ -513,7 +498,6 @@ X-RateLimit-Reset:     <span class="text-bone-soft">1751500860</span>`}
             </div>
           </DocSection>
 
-          {/* ── KYC ── */}
           <DocSection id="kyc" title="KYC & Identity">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               Submit identity verification requests and retrieve screening results. All KYC data is
@@ -603,7 +587,6 @@ X-RateLimit-Reset:     <span class="text-bone-soft">1751500860</span>`}
             </div>
           </DocSection>
 
-          {/* ── WEBHOOKS ── */}
           <DocSection id="webhooks" title="Webhooks">
             <p className="mt-4 text-[15px] leading-relaxed text-bone-soft">
               The ENICE Core delivers all asynchronous events via HMAC-SHA256 signed webhooks with

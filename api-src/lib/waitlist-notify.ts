@@ -1,14 +1,3 @@
-/**
- * Sends the launch notification to consenting waitlist members.
- *
- * Recipients arrive already filtered by `notifiableRecipients()`, the single place that decides
- * who may be contacted (consented, not withdrawn, not already told). This module only delivers.
- *
- * Each person is sent their own message, so no recipient sees another's address, and a failure for
- * one does not stop the rest. Only the ones that actually went out are returned, so only they are
- * marked as notified and a retry reaches the remainder rather than telling anyone twice.
- */
-
 import { escapeHtml } from "./http";
 import { emailProvider } from "../../src/lib/email/index.server";
 import { AUTO_GENERATED_HEADERS, type OutboundEmail } from "../../src/lib/email/types";
@@ -57,14 +46,6 @@ export async function sendLaunchNotification(
     };
   };
 
-  /*
-   * Batched, not one at a time.
-   *
-   * A launch email to a few hundred people is one request per hundred when the provider supports
-   * batches, which keeps the whole send inside a single function call and well under the provider's
-   * rate limit. Anything the batch refuses falls back to an individual attempt so one bad address
-   * cannot cost the rest of the group.
-   */
   const BATCH = 100;
   for (let start = 0; start < recipients.length; start += BATCH) {
     const group = recipients.slice(start, start + BATCH);

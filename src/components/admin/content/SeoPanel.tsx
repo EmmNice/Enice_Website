@@ -1,16 +1,3 @@
-/**
- * The SEO panel.
- *
- * Every field is optional and shows the *derived* value as placeholder text, so an author can see
- * exactly what will ship, the title with its site suffix, the description taken from the excerpt,
- * the social image, before deciding whether to override anything. This mirrors `resolveSeo` on the
- * server, which applies the same precedence; the placeholders here are computed the same way so the
- * preview never lies.
- *
- * A live search-result and social-card preview sits at the top, because SEO fields are abstract
- * until you see the snippet they produce.
- */
-
 import { useMemo } from "react";
 import { Globe, Share2 } from "lucide-react";
 import type { SeoFields } from "@/lib/cms/types";
@@ -35,8 +22,6 @@ export function SeoPanel({
   source: SeoSourceLite;
   onChange: (next: SeoFields) => void;
 }) {
-  // The resolved values, used as placeholders. Recomputed as the title/excerpt/image change so the
-  // preview tracks the content live.
   const resolved = useMemo(
     () =>
       resolveSeo(seo, source, {
@@ -52,7 +37,6 @@ export function SeoPanel({
 
   return (
     <div className="space-y-5">
-      {/* Search result preview */}
       <div className="border-border bg-secondary/40 rounded-lg border p-4">
         <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider uppercase">
           <Globe className="h-3 w-3" aria-hidden="true" /> Search result preview
@@ -64,7 +48,6 @@ export function SeoPanel({
         </p>
       </div>
 
-      {/* Social card preview */}
       <div className="border-border overflow-hidden rounded-lg border">
         <div className="bg-secondary aspect-[1.91/1] w-full overflow-hidden">
           {resolved.ogImage ? (

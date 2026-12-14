@@ -1,22 +1,3 @@
-/**
- * Modals and confirmation dialogs.
- *
- * Built on Radix's Dialog, which the repository already vendors at `src/components/ui/dialog.tsx`
- *, so focus trapping, scroll locking, `Escape` handling and the `aria-modal` wiring are handled by
- * a well-tested implementation rather than by hand. Only the styling and the confirmation
- * behaviour are ours.
- *
- * ## The confirmation contract
- *
- * `ConfirmDialog` treats a destructive action as something to be *understood*, not merely clicked
- * through:
- *
- * - It names the thing being affected, so "Delete post" reads as "Delete 'Owning our platform'".
- * - It states the consequence, including whether the action is reversible.
- * - It can require the item's name to be typed, reserved for the genuinely irreversible.
- * - The confirm button carries its own loading state, so a slow delete cannot be double-submitted.
- */
-
 import { useEffect, useState, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import {
@@ -29,8 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button, Input } from "./primitives";
 import { cn } from "@/lib/utils";
-
-// ─── Generic modal ───────────────────────────────────────────────────────────
 
 export function Modal({
   open,
@@ -76,19 +55,12 @@ export function Modal({
   );
 }
 
-// ─── Confirmation ────────────────────────────────────────────────────────────
-
 export interface ConfirmOptions {
   title: string;
-  /** What will happen. Should state whether it can be undone. */
   message: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   tone?: "danger" | "primary";
-  /**
-   * When set, the confirm button stays disabled until this exact string is typed. Reserved for
-   * irreversible actions, using it everywhere trains people to copy-paste past it.
-   */
   requireTyped?: string;
 }
 
@@ -107,7 +79,6 @@ export function ConfirmDialog({
 }) {
   const [typed, setTyped] = useState("");
 
-  // Reset between openings, or the previous confirmation's text would still satisfy the gate.
   useEffect(() => {
     if (open) setTyped("");
   }, [open]);
@@ -163,8 +134,6 @@ export function ConfirmDialog({
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             autoComplete="off"
-            // Autofocus is appropriate here: the field is the only thing standing between the
-            // user and the action they already chose.
             autoFocus
           />
         </div>
@@ -173,19 +142,6 @@ export function ConfirmDialog({
   );
 }
 
-/**
- * Imperative confirmation.
- *
- * Returns `confirm(options)` which resolves to a boolean, so a handler reads linearly:
- *
- * ```ts
- * if (!(await confirm({ title: "Delete post", message: "This cannot be undone." }))) return;
- * await content.remove(id);
- * ```
- *
- * The alternative, a `pendingAction` state plus a dialog wired to it, spreads one decision across
- * three places in a component and is where "the dialog confirms but nothing happens" bugs live.
- */
 export function useConfirm() {
   const [state, setState] = useState<{
     open: boolean;
@@ -202,10 +158,6 @@ export function useConfirm() {
     setState((current) => ({ ...current, open: false, resolve: null, loading: false }));
   };
 
-  /**
-   * Rendered by the caller. Kept as a returned element rather than a portal so the dialog lives
-   * inside the component's own tree and inherits its context.
-   */
   const dialog = (
     <ConfirmDialog
       open={state.open}
@@ -219,16 +171,6 @@ export function useConfirm() {
   return { confirm, dialog };
 }
 
-// ─── One-time secret display ─────────────────────────────────────────────────
-
-/**
- * Shows a value that will never be shown again, recovery codes, an invitation link.
- *
- * The copy button and the explicit "I have saved these" acknowledgement exist because the failure
- * mode is severe and silent: dismissing this dialog without recording the value can mean losing
- * access to an account entirely. The acknowledgement is what turns that from an accident into a
- * decision.
- */
 export function OneTimeSecretModal({
   open,
   onClose,
@@ -261,8 +203,6 @@ export function OneTimeSecretModal({
       await navigator.clipboard.writeText(values.join("\n"));
       setCopied(true);
     } catch {
-      // Clipboard access can be refused (insecure context, denied permission). The values are
-      // on screen and selectable, so this is a degraded convenience, not a failure.
       setCopied(false);
     }
   };
@@ -270,8 +210,6 @@ export function OneTimeSecretModal({
   return (
     <Modal
       open={open}
-      // The close affordance is withheld until acknowledged, so the value cannot be dismissed by
-      // reflex. Radix's Escape and overlay handlers route here too.
       onClose={() => acknowledged && onClose()}
       title={title}
       description={description}

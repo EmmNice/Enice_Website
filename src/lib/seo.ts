@@ -1,18 +1,3 @@
-/**
- * Single source of truth for per-page SEO metadata.
- *
- * Two consumers read this, which is the whole point:
- *
- *  1. Each route's `head()` calls `pageHead()`, so the browser gets the right tags.
- *  2. `scripts/prerender.mjs` writes the same tags into a static HTML file per route at build
- *     time, so crawlers that do not execute JavaScript, Facebook, LinkedIn, Slack, WhatsApp,
- *     X, see the correct title, description and preview image.
- *
- * Before this existed, every route repeated ~30 lines of near-identical Open Graph and
- * Twitter boilerplate, and link previews fell back to one generic card for the whole site.
- *
- * This module must stay free of React and browser APIs so the Node build script can import it.
- */
 import { SITE_URL } from "./site";
 
 export const SITE_NAME = "ENICE Group";
@@ -21,13 +6,6 @@ export const TWITTER_HANDLE = "@ENICEHQ";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og.png`;
 export const CORPORATE_EMAIL = "corporate@enicehq.com";
 
-/**
- * Official social profiles, in one place.
- *
- * Used by the footer for links and by the Organization structured data as `sameAs`, which is
- * how a search engine connects this domain to those accounts and treats them as the same
- * entity. Without `sameAs` there is nothing tying the site to the brand's profiles.
- */
 export const SOCIAL_PROFILES = [
   { label: "LinkedIn", href: "https://www.linkedin.com/company/enice-technology-ltd/" },
   { label: "X (Twitter)", href: "https://x.com/ENICEHQ" },
@@ -35,23 +13,11 @@ export const SOCIAL_PROFILES = [
   { label: "Facebook", href: "https://www.facebook.com/share/18CwCS1iYf/" },
 ] as const;
 
-/**
- * PulsePay's own social handles, separate from the ENICE Group profiles above.
- * Shown on the PulsePay waitlist so people can follow the product while they wait.
- * The Instagram link is the bare profile URL with the share-tracking query removed.
- */
 export const PULSEPAY_SOCIALS = {
   tiktok: "https://www.tiktok.com/@pulsepay0",
   instagram: "https://www.instagram.com/pulsepay.ng",
 } as const;
 
-/**
- * Organization entity for the homepage.
- *
- * Kept deliberately complete, name, logo, contact, location, founding date and `sameAs`, as
- * these are the properties a search engine reads when deciding whether it knows enough about a
- * brand to show a panel for it.
- */
 export function organizationJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -88,10 +54,6 @@ export function organizationJsonLd() {
   };
 }
 
-/**
- * WebSite entity. Declaring the site's name is what allows a search engine to show
- * "ENICE Group" as the site name in results instead of falling back to the bare domain.
- */
 export function webSiteJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -108,22 +70,11 @@ export function webSiteJsonLd() {
 export type PageSeo = {
   title: string;
   description: string;
-  /** Defaults to "website". Articles set this to "article". */
   ogType?: string;
-  /** Absolute URL. Defaults to the site-wide preview image. */
   image?: string;
-  /** Set for pages that should not be indexed. Defaults to "index, follow". */
   robots?: string;
 };
 
-/**
- * Every indexable route, keyed by canonical pathname.
- *
- * This is the single source of truth: `sitemap.xml` is generated from these entries plus whatever
- * is published in the CMS (see the `sitemap` route in `api-src/site.ts`), so adding a page here
- * puts it in the sitemap automatically. A route carrying a `noindex` in `robots` is excluded from
- * the sitemap, since listing a page while asking robots to skip it is contradictory.
- */
 export const PAGE_SEO: Record<string, PageSeo> = {
   "/": {
     title: "ENICE Group | Payments and Digital Asset Infrastructure",
@@ -207,15 +158,10 @@ export const PAGE_SEO: Record<string, PageSeo> = {
 
 export type MetaTag = Record<string, string>;
 
-/** Absolute canonical URL for a pathname. The root is kept as a bare trailing slash. */
 export function canonicalUrl(pathname: string): string {
   return pathname === "/" ? `${SITE_URL}/` : `${SITE_URL}${pathname}`;
 }
 
-/**
- * Builds the complete meta tag list for a page. Shared by the router's `head()` and the
- * prerender script so the two can never disagree.
- */
 export function buildMeta(seo: PageSeo, url: string): MetaTag[] {
   const image = seo.image ?? DEFAULT_OG_IMAGE;
   return [
@@ -241,13 +187,6 @@ export function buildMeta(seo: PageSeo, url: string): MetaTag[] {
   ];
 }
 
-/**
- * Produces a route `head()` object for a known page.
- *
- * `jsonLd` entries are rendered as `application/ld+json` script tags. They are only consumed
- * by crawlers that execute JavaScript (Google does), so they deliberately live here rather
- * than in the prerendered HTML, where they would add weight for no benefit to social crawlers.
- */
 export function pageHead(pathname: string, jsonLd: unknown[] = []) {
   const seo = PAGE_SEO[pathname];
   if (!seo) {
@@ -265,13 +204,6 @@ export function pageHead(pathname: string, jsonLd: unknown[] = []) {
   };
 }
 
-/**
- * Breadcrumb trail for a page.
- *
- * Two purposes: it tells a search engine how pages relate to each other, and it is what
- * produces the `enicehq.com › Products › PulsePay` line in a result instead of a bare URL.
- * Pass the trail without the site root, which is prepended here.
- */
 export function breadcrumbJsonLd(trail: { name: string; path: string }[]) {
   return {
     "@context": "https://schema.org",
@@ -285,12 +217,6 @@ export function breadcrumbJsonLd(trail: { name: string; path: string }[]) {
   };
 }
 
-/**
- * FAQ markup built from the questions already on the page.
- *
- * Only valid because those questions and answers are genuinely visible to visitors ,
- * declaring FAQ markup for content that is not on the page is a guidelines violation.
- */
 export function faqJsonLd(faqs: readonly { q: string; a: string }[]) {
   return {
     "@context": "https://schema.org",
@@ -305,31 +231,8 @@ export function faqJsonLd(faqs: readonly { q: string; a: string }[]) {
   };
 }
 
-/**
- * Reference to the Organization entity rather than a fresh copy of it.
- *
- * Every product page previously declared its own inline `Organization`, which reads to a
- * search engine as several loosely-related organisations that happen to share a name. Pointing
- * at one `@id` instead ties the products to a single brand, which is what allows them to be
- * understood, and surfaced, as that brand's product family.
- */
 export const ORGANIZATION_REF = { "@id": `${SITE_URL}/#organization` } as const;
 
-/**
- * Structured data worth baking into the static HTML, keyed by pathname.
- *
- * Most JSON-LD is left to client injection because only crawlers that execute JavaScript read
- * it. The Organization and WebSite entities are the exception: they describe the brand itself,
- * so they are cheap insurance against any indexer that does not run scripts.
- */
-/**
- * The structured data baked into a page's static HTML.
- *
- * FAQ markup is intentionally not included. The homepage FAQ is editable, so the only way to keep
- * the markup and the visible answers in step is to generate it from the questions the component
- * renders, which it does itself. Baking a copy here would describe the previous answers as soon
- * as someone edited them, and mismatched FAQ markup breaches search guidelines.
- */
 export function prerenderJsonLd(pathname: string) {
   if (pathname === "/") return [organizationJsonLd(), webSiteJsonLd()];
   return [];

@@ -64,12 +64,6 @@ const FOLLOW_LINKS = [
   },
 ];
 
-/**
- * Follow buttons for PulsePay's own TikTok and Instagram accounts. Shown inside the sign-up form,
- * above the consent box and Join button where people will see it, and marked optional: they are
- * plain links that open in a new tab, so they never block or change the sign-up. Shown again on
- * the confirmation screen.
- */
 function FollowPulsePay({
   heading,
   optional = false,
@@ -112,13 +106,6 @@ function FollowPulsePay({
   );
 }
 
-/**
- * The PulsePay early-access page.
- *
- * Two steps on one page: an email-first sign-up and the features the person is looking forward to.
- * Consent to be contacted is a separate, unticked box rather than an implication of signing up,
- * because the list is later used to announce the launch.
- */
 function WaitlistPage() {
   const [fields, setFields] = useState<WaitlistFields>(EMPTY_WAITLIST);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -372,7 +359,6 @@ function WaitlistPage() {
               {errors.consent && <p className={ERROR_CLASS}>{errors.consent}</p>}
             </div>
 
-            {/* Honeypot: invisible to people, tempting to scripts. */}
             <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
               <label htmlFor="wl-website">Website</label>
               <input

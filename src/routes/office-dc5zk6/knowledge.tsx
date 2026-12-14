@@ -54,27 +54,6 @@ const EMPTY_EDITOR: EditorState = {
   status: "active",
 };
 
-/**
- * The AI assistant knowledge base.
- *
- * A curated set of company facts, each entry `active` or `disabled` so one can be parked without
- * being lost.
- *
- * ## Nothing in this repository reads these entries yet, that is deliberate
- *
- * The visitor-facing chatbot is **PulseAssist**, an external product, and the knowledge it answers
- * from lives in the PulseAssist console. There is no `/api/chat` function here and no retrieval
- * code; an earlier in-house chatbot had both, and they were removed with it.
- *
- * This screen is kept as the fallback: if PulseAssist is ever dropped, the facts are already here in
- * a structured form and only the retrieval half has to be built, a Postgres full-text search over
- * `knowledge_entries` injected into a chat endpoint. The table, the CRUD, the permissions and the
- * active/disabled flag all exist.
- *
- * So do not delete this as dead code, and **do not reword the copy below to claim the assistant is
- * reading it.** An operator who believes a note is live when it is not will assume the chatbot is
- * broken rather than unwired, which is a much more expensive thing to debug.
- */
 function KnowledgeScreen() {
   const { can, config } = useAdmin();
   const toast = useToast();
@@ -183,7 +162,6 @@ function KnowledgeScreen() {
     }
   };
 
-  // The knowledge base is stored in the database; without it there is nothing to manage.
   if (!config.databaseConfigured) {
     return (
       <>

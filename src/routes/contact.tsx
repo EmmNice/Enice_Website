@@ -35,13 +35,6 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
-// ─── Form treatments ──────────────────────────────────────────────────────────
-//
-// One spelling of each, shared by the fields below. Inputs sit on `surface-1`, a small lift of
-// the canvas, with a hairline border, which is what makes a field legible on a near-black page
-// without painting a white box on it. There is no bespoke focus ring: `:focus-visible` is defined
-// once globally in `styles.css`.
-
 const EXPECTATIONS = [
   {
     step: "01",
@@ -61,12 +54,10 @@ const EXPECTATIONS = [
 ];
 
 function ContactPage() {
-  // The page header, editable through the `contact.details` section.
   const details = useSectionFields("contact.details");
 
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  // Captured on first render so the server can reject submissions completed impossibly fast.
   const startedAtRef = useRef(Date.now());
 
   const [form, setForm] = useState<ContactFields>(EMPTY_CONTACT);
@@ -102,7 +93,6 @@ function ContactPage() {
     e.preventDefault();
     if (submitting) return;
 
-    // The `full` variant additionally requires company and the inquiry category.
     const nextErrors = validateContact(form, "full");
     setFormError(null);
     if (Object.keys(nextErrors).length > 0) {
@@ -136,7 +126,6 @@ function ContactPage() {
 
   return (
     <SiteShell>
-      {/* ── Page header ─────────────────────────────────────────────────── */}
       <Section
         spacing="tight"
         container="narrow"
@@ -157,11 +146,8 @@ function ContactPage() {
         />
       </Section>
 
-      {/* ── Form + sidebar ──────────────────────────────────────────────── */}
       <Section divider containerClassName="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
-        {/* Sidebar */}
         <aside className="flex flex-col gap-5">
-          {/* Direct channels */}
           <Panel className="p-8">
             <Eyebrow as="h2">Direct Channels</Eyebrow>
             <ul className="mt-6 space-y-5">
@@ -200,7 +186,6 @@ function ContactPage() {
             </ul>
           </Panel>
 
-          {/* What to expect */}
           <Panel className="p-8">
             <Eyebrow as="h2">What to Expect</Eyebrow>
             <ol className="mt-6 space-y-5">
@@ -218,7 +203,6 @@ function ContactPage() {
             </ol>
           </Panel>
 
-          {/* Compliance note */}
           <Panel tone="quiet" className="px-6 py-5">
             <div className="flex items-start gap-3">
               <Check
@@ -234,10 +218,8 @@ function ContactPage() {
           </Panel>
         </aside>
 
-        {/* Form card */}
         <Panel raised className="p-8 sm:p-10">
           {phase === "done" ? (
-            /* Success state, the one sanctioned use of the positive accent. */
             <div
               className="flex min-h-[420px] w-full max-w-full flex-col items-start justify-center overflow-hidden"
               role="status"
@@ -266,7 +248,6 @@ function ContactPage() {
               noValidate
               aria-busy={submitting}
             >
-              {/* Error banner */}
               {formError && (
                 <div
                   role="alert"
@@ -395,7 +376,6 @@ function ContactPage() {
                 </span>
               </label>
 
-              {/* Honeypot: hidden from users and assistive tech, irresistible to bots. */}
               <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px]">
                 <label htmlFor={`${id}-website`}>Website</label>
                 <input

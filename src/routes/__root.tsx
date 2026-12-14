@@ -11,24 +11,7 @@ import { RefreshCw, ArrowLeft } from "lucide-react";
 import { NotFound } from "@/components/site/NotFound";
 import { CORPORATE_EMAIL } from "@/lib/seo";
 
-/**
- * The last-resort error screen, shown when a route throws.
- *
- * Deliberately self-contained: it must render correctly even if the failure is in the design
- * system or the CMS bootstrap, so it relies only on the brand tokens and no site components. It
- * also cannot assume `.site` is on the document element, a route error under the Website Manager would reach
- * here with the light theme active, so the canvas and bone are set explicitly.
- *
- * That is why the palette below is literal rather than `var(--…)`: this screen has to survive the
- * stylesheet not loading at all. The values mirror the `.site` block in `styles.css` and must be
- * updated with it, `#0048ed` is the mark blue, `#6b98ff` the tint that can carry type.
- *
- * Typed with the router's own `ErrorComponentProps` rather than a hand-written `{ error: Error }`.
- * The router passes `error` as `unknown`, a thrown value is not guaranteed to be an `Error`, and
- * the local annotation was tight enough to fail `tsc` against the installed router version.
- */
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  // Log privately, never surfaced to the user.
   console.error("[RouteErrorBoundary]", error);
   const router = useRouter();
 
@@ -142,23 +125,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-/**
- * Injects each route's `head()` output, title, meta, canonical link and JSON-LD, into the
- * document head, and keeps the theme scope in step with the route.
- *
- * Without HeadContent, every route's `head()` was computed and then discarded: the whole site
- * served the single static title and description from index.html, with no canonical links and no
- * structured data on any page.
- */
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isAdmin = pathname.startsWith("/office-dc5zk6");
 
-  /*
-   * `.site` scopes the public-site token palette to the document. The theme-init.js bootstrap
-   * restores the visitor's saved light/dark choice before first paint. The Website Manager keeps
-   * its own light appearance and does not inherit the public-site theme preference.
-   */
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("site", !isAdmin);
@@ -171,9 +141,7 @@ function RootComponent() {
     try {
       const saved = window.localStorage.getItem("enice-site-theme");
       if (saved === "dark" || saved === "light") theme = saved;
-    } catch {
-      // Storage can be unavailable in hardened browser contexts; default to light.
-    }
+    } catch {}
     root.classList.toggle("theme-light", theme === "light");
     root.style.colorScheme = theme;
   }, [isAdmin]);
@@ -188,8 +156,6 @@ function RootComponent() {
 
 export const Route = createRootRoute({
   component: RootComponent,
-  // Rendered when a route throws `notFound()` (e.g. a blog slug with no published article).
-  // Shares the designed 404 with the `/$` splat route so both paths look identical.
   notFoundComponent: NotFound,
   errorComponent: ErrorComponent,
 });

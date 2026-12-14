@@ -23,8 +23,8 @@ export const Route = createFileRoute("/privacy")({
               <p>
                 This Privacy Policy explains how we collect, use, process, store and protect
                 personal information when you visit{" "}
-                <a href="https://enicehq.com">https://enicehq.com</a>, contact us, submit an enquiry or
-                otherwise interact with our website.
+                <a href="https://enicehq.com">https://enicehq.com</a>, contact us, submit an enquiry
+                or otherwise interact with our website.
               </p>
               <p>
                 <strong>ENICE Technology Limited</strong> is registered with the Nigeria Data
@@ -38,17 +38,19 @@ export const Route = createFileRoute("/privacy")({
           heading: "Information We Collect",
           body: (
             <div className="space-y-4">
-              <p>Depending on how you interact with our website, we may collect the following categories of information:</p>
+              <p>
+                Depending on how you interact with our website, we may collect the following
+                categories of information:
+              </p>
               <strong>Personal Information</strong>
               <ul className="list-disc space-y-2 pl-5">
-              <li>Full name.</li>
-              <li>Email address.</li>
-              <li>Telephone number, where provided.</li>
-              <li>Company or organisation name.</li>
-              <li>Information submitted through contact forms and business enquiries.</li>
-            </ul>
+                <li>Full name.</li>
+                <li>Email address.</li>
+                <li>Telephone number, where provided.</li>
+                <li>Company or organisation name.</li>
+                <li>Information submitted through contact forms and business enquiries.</li>
+              </ul>
             </div>
-            
           ),
         },
         {
@@ -230,7 +232,7 @@ export const Route = createFileRoute("/privacy")({
             </div>
           ),
         },
-                {
+        {
           heading: "Your Privacy Rights",
           body: (
             <div className="space-y-4">
@@ -267,8 +269,8 @@ export const Route = createFileRoute("/privacy")({
           body: (
             <div className="space-y-4">
               <p>
-                Our website may contain links to external websites, applications or services operated
-                by third parties.
+                Our website may contain links to external websites, applications or services
+                operated by third parties.
               </p>
               <p>
                 This Privacy Policy does not govern the privacy practices of those external
@@ -311,7 +313,9 @@ export const Route = createFileRoute("/privacy")({
                 changes in our business operations, website functionality, technology, legal
                 obligations or regulatory requirements.
               </p>
-              <p>Any revised version will be published on this page with an updated revision date.</p>
+              <p>
+                Any revised version will be published on this page with an updated revision date.
+              </p>
               <p>We encourage visitors to review this Policy periodically.</p>
             </div>
           ),
@@ -338,8 +342,7 @@ export const Route = createFileRoute("/privacy")({
                 <a href="mailto:compliance@enicehq.com">compliance@enicehq.com</a>.
               </p>
               <p>
-                General Enquiries:{" "}
-                <a href="mailto:corporate@enicehq.com">corporate@enicehq.com</a>.
+                General Enquiries: <a href="mailto:corporate@enicehq.com">corporate@enicehq.com</a>.
               </p>
               <p>
                 Regulatory Authority:

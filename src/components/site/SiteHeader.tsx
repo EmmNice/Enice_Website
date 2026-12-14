@@ -15,25 +15,6 @@ import { useSiteChrome } from "@/lib/cms/use-chrome";
 import { ThemeToggle } from "./header/ThemeToggle";
 import { MenuButton, MobileNav } from "./header/NavigationMenus";
 
-/**
- * The site header.
- *
- * ## Navigation
- *
- * Renders from `navigation.ts`, so the desktop menus and the mobile drawer cannot disagree.
- * Home is explicit, Company and Resources are grouped, and the primary Contact action remains
- * visually distinct from the navigation links.
- *
- * ## Accessibility
- *
- * The previous drawer was a `div` with `aria-hidden` toggled on it: no dialog semantics, no
- * Escape, no focus containment, and focus could tab into the page behind the scrim. Both the
- * desktop menus and the drawer now expose real state (`aria-expanded`, `aria-controls`), close on
- * Escape, restore focus to whatever opened them, and the drawer traps Tab while it is open.
- *
- * Menus open on click rather than hover. Hover-only menus are unusable by keyboard and hostile on
- * touch, and a pointer crossing the header should not fire navigation UI.
- */
 export function SiteHeader() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -41,11 +22,6 @@ export function SiteHeader() {
   const navRef = useRef<HTMLDivElement | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  /*
-   * Navigation comes from Website → Navigation when the CMS answers, and from the built-in IA
-   * until it does. `navFromCms` returns null for an empty or unusable list, so a misconfigured
-   * settings document leaves the site navigable rather than blank.
-   */
   const { header } = useSiteChrome();
   const entries: NavEntry[] = useMemo(() => {
     const configured = navFromCms(header?.items) ?? NAV_ENTRIES;
@@ -61,7 +37,6 @@ export function SiteHeader() {
           to: header?.ctaUrl?.trim() || NAV_CTA.to,
         };
 
-  // Lift the header onto a stronger surface once the page has moved beneath it.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -69,14 +44,11 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Any navigation dismisses whatever is open. Without this a menu survives the route change
-  // that its own link triggered.
   useEffect(() => {
     setOpenMenu(null);
     setDrawerOpen(false);
   }, [pathname]);
 
-  // Escape closes the topmost layer; a click outside the nav closes the desktop menus.
   useEffect(() => {
     if (!openMenu) return;
 
@@ -115,7 +87,6 @@ export function SiteHeader() {
         <div ref={navRef} className="page-shell flex h-16 items-center justify-between gap-6">
           <Logo />
 
-          {/* Desktop navigation */}
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {entries.map((entry) =>
               isGroup(entry) ? (

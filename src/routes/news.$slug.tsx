@@ -4,7 +4,6 @@ import { contentPageHead } from "@/lib/cms/content-seo";
 import { fetchArticle } from "@/lib/cms/public-client";
 import { SITE_URL } from "@/lib/site";
 
-/** A single ENICE news entry or changelog item. */
 export const Route = createFileRoute("/news/$slug")({
   loader: async ({ params }) => {
     const article = await fetchArticle("news", params.slug);
@@ -20,7 +19,6 @@ export const Route = createFileRoute("/news/$slug")({
       fallbackPrefix: "/news",
       breadcrumbLabel: "News",
       breadcrumbPath: "/news/",
-      // NewsArticle is the correct type here and is what enables news-specific rich results.
       articleType: "NewsArticle",
     }),
 

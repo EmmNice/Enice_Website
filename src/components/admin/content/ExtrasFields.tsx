@@ -1,12 +1,3 @@
-/**
- * The fields only some content kinds carry.
- *
- * Announcements have a live window and a call-to-action; updates and news can be featured and can
- * carry an icon. Rather than four editor variants, these conditional fields live here and the
- * editor renders them for every kind, each field decides whether it applies. A kind with no
- * extras renders nothing, so the sidebar simply omits the card.
- */
-
 import { CalendarRange, MousePointerClick, Star } from "lucide-react";
 import type { ContentExtras, ContentKind } from "@/lib/cms/types";
 import { sanitizeUrl } from "@/lib/cms/sanitize";
@@ -152,7 +143,6 @@ const CONTENT_LABEL: Record<ContentKind, string> = {
   news: "News",
 };
 
-/** Only keeps a CTA when it has both halves; a label with no URL renders as a dead control. */
 function buildCta(label: string, url: string): ContentExtras["cta"] {
   const trimmedLabel = label.trim();
   const safeUrl = sanitizeUrl(url) ?? url.trim();
@@ -160,7 +150,6 @@ function buildCta(label: string, url: string): ContentExtras["cta"] {
   return { label: trimmedLabel, url: safeUrl };
 }
 
-/** ISO → the `YYYY-MM-DDTHH:mm` local-time string a datetime-local input expects. */
 function toLocalInput(iso: string | null | undefined): string {
   if (!iso) return "";
   const date = new Date(iso);

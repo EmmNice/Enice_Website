@@ -1,26 +1,9 @@
-/**
- * The public site's page frame: scroll indicator, header, `<main>` landmark, footer.
- *
- * Seventeen route files each assembled this themselves, and they had drifted, some wrapped
- * `<main>` and some did not, the wrapper classes differed, and `/portfolio/*` pages carried a
- * slightly different background than `/about`. Anything true of every public page belongs here
- * once, which is also what guarantees exactly one `<main id="main">` for the skip link to target.
- *
- * The theme itself is *not* applied here. `.site` and the saved light/dark class live on `<html>`
- * so the canvas covers the viewport before React boots and during overscroll.
- */
-
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { ScrollProgress } from "./ScrollProgress";
 
-/**
- * Adds the shared public-site motion layer without changing individual page content.
- * Text is split into accessible visual spans only after hydration; the original full
- * copy remains available as the heading/paragraph accessible name.
- */
 function usePublicPageMotion() {
   useEffect(() => {
     const main = document.querySelector<HTMLElement>("#main");
@@ -55,8 +38,6 @@ function usePublicPageMotion() {
       element.classList.add("motion-character-reveal");
     };
 
-    // The homepage hero already has its own entrance animation in the build-generated HTML.
-    // Do not layer the global character-by-character reveal over that entrance.
     const isPrerenderedHome = document.documentElement.dataset.prerenderedHomeHero === "true";
     const heading = isPrerenderedHome ? null : main.querySelector<HTMLElement>("h1");
     if (heading) {
@@ -106,7 +87,6 @@ function usePublicPageMotion() {
       observer.observe(element);
     });
 
-    // Content authors can opt numerical values into count-up with data-count-up.
     const counters = main.querySelectorAll<HTMLElement>("[data-count-up]");
     counters.forEach((element) => {
       const raw = element.textContent?.trim() ?? "";
@@ -147,7 +127,6 @@ function usePublicPageMotion() {
 
 export function SiteShell({
   children,
-  /** The homepage hides the reading indicator's competition with the hero; everything else shows it. */
   progress = true,
   className,
 }: {
@@ -157,13 +136,13 @@ export function SiteShell({
 }) {
   usePublicPageMotion();
 
-  // createRoot replaces the static first-paint HTML. Remove the entrance classes from the
-  // hydrated homepage hero before paint so its animation is not replayed a second time.
   useLayoutEffect(() => {
     if (document.documentElement.dataset.prerenderedHomeHero !== "true") return;
-    document.querySelectorAll<HTMLElement>("#main .hero-brand .animate-hero-up").forEach((element) => {
-      element.classList.remove("animate-hero-up");
-    });
+    document
+      .querySelectorAll<HTMLElement>("#main .hero-brand .animate-hero-up")
+      .forEach((element) => {
+        element.classList.remove("animate-hero-up");
+      });
   }, []);
 
   return (

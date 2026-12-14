@@ -4,13 +4,6 @@ import { kindFromSegment } from "@/lib/cms/types";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ContentList } from "@/components/admin/content/ContentList";
 
-/**
- * Content list route: `/office-dc5zk6/content/:kind`.
- *
- * `:kind` is the URL segment (`announcements`), which `kindFromSegment` maps to the model kind
- * (`announcement`). An unrecognised segment redirects to the blog list rather than rendering a
- * broken screen, a mistyped URL should land somewhere sensible.
- */
 function ContentListRoute() {
   const { kind: segment } = Route.useParams();
   const navigate = useNavigate();

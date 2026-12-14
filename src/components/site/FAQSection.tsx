@@ -11,22 +11,6 @@ import { FAQS } from "@/lib/faqs";
 import { faqJsonLd } from "@/lib/seo";
 import { useSectionFields, fieldText, fieldItems } from "@/lib/cms/use-section";
 
-/**
- * The homepage FAQ, editable through the `home.faq` section.
- *
- * ## Why the FAQ markup is emitted here rather than in the page's `head()`
- *
- * Google requires `FAQPage` markup to describe questions and answers that are actually visible on
- * the page; declaring markup for content a visitor cannot see is a guidelines violation and risks
- * the rich result being dropped. That constraint is easy to satisfy while the questions are a
- * constant, and easy to break once they are editable: markup baked at deploy time would keep
- * describing the previous answers the moment someone edited them.
- *
- * So the schema is generated from `entries` below, the exact array this component renders. There
- * is no second copy to drift, whether the questions come from the CMS or from the built-in
- * fallback. That is also why the page's `head()` no longer declares FAQ markup: two sources could
- * disagree, and one of them would be wrong.
- */
 export function FAQSection() {
   const faq = useSectionFields("home.faq");
 
@@ -37,13 +21,9 @@ export function FAQSection() {
   });
 
   return (
-    // `id` is the anchor target for the assistant fallback's "Read the FAQ" link.
     <Section id="faq" divider container="narrow" aria-labelledby="faq-heading">
-      {/* Generated from `entries`, so it always describes what is rendered below. */}
       <script
         type="application/ld+json"
-        // Only our own data is serialised. `<` is escaped so a stray "</script>" in an answer
-        // cannot terminate the element early.
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(faqJsonLd(entries)).replace(/</g, "\\u003c"),
         }}

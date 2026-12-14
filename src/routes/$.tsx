@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { NotFound } from "@/components/site/NotFound";
 
-/** Root-level splat route: catches any URL that matches no other route. */
 export const Route = createFileRoute("/$")({
   head: () => ({
     meta: [

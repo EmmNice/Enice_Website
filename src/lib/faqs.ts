@@ -1,14 +1,3 @@
-/**
- * Built-in homepage FAQ content.
- *
- * The questions are editable through the `home.faq` section; this array is the fallback shown
- * before that section loads, and if it is empty or unreachable. `FAQSection` renders whichever
- * source applies and generates the `FAQPage` markup from the same array it renders, so the markup
- * always describes what a visitor can actually see, declaring FAQ markup for content that is not
- * on the page violates search guidelines.
- *
- * Keep answers factual and precise. Avoid promotional language.
- */
 export const FAQS: readonly { q: string; a: string }[] = [
   {
     q: "What does ENICE Group build?",

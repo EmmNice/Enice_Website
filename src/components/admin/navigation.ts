@@ -1,33 +1,12 @@
-/**
- * The Website Manager's navigation map.
- *
- * Kept as data rather than JSX so three consumers can share one definition: the sidebar, the
- * command palette, and the breadcrumb builder. A route added here appears in all three at once,
- * which is what stops the palette from drifting out of step with the sidebar.
- *
- * Each item declares the permission required to see it. The sidebar filters on that, so an Editor
- * signing in simply does not see Administration, rather than seeing it and being refused, which
- * reads as a broken tool.
- */
-
 import type { Permission } from "@/lib/cms/permissions";
 
 export interface NavEntry {
   label: string;
-  /** Concrete admin path. */
   to: string;
-  /** Lucide icon name, resolved by the sidebar. */
   icon: string;
-  /** Hidden unless the administrator holds this. */
   permission?: Permission;
-  /** Extra terms the command palette should match on. */
   keywords?: string[];
-  /** Shown in the palette under the label. */
   description?: string;
-  /**
-   * Treat a deeper path as this item being active. Needed because an editor screen lives at
-   * `/office-dc5zk6/content/blog/<id>` and the sidebar entry is `/office-dc5zk6/content/blog`.
-   */
   matchPrefix?: boolean;
 }
 
@@ -140,15 +119,8 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-/** Every entry, flattened. Backs the command palette and breadcrumbs. */
 export const NAV_ENTRIES: NavEntry[] = NAV_GROUPS.flatMap((group) => group.entries);
 
-/**
- * Finds the navigation entry a pathname belongs to.
- *
- * The longest match wins, so `/office-dc5zk6/content/blog/abc` resolves to Blog rather than to Dashboard ,
- * `/office-dc5zk6` is a prefix of everything and would otherwise always win.
- */
 export function activeEntry(pathname: string): NavEntry | null {
   let best: NavEntry | null = null;
 
@@ -159,12 +131,10 @@ export function activeEntry(pathname: string): NavEntry | null {
     if (!best || entry.to.length > best.to.length) best = entry;
   }
 
-  // `/office-dc5zk6` only matches exactly; as a prefix it would shadow every child route.
   if (!best && pathname === "/office-dc5zk6") return NAV_ENTRIES[0];
   return best;
 }
 
-/** The group an entry sits in, for the breadcrumb's first segment. */
 export function groupFor(entry: NavEntry | null): string | null {
   if (!entry) return null;
   return NAV_GROUPS.find((group) => group.entries.includes(entry))?.label ?? null;

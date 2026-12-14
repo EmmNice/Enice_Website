@@ -1,26 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, Gift, Smartphone } from "lucide-react";
 import { Panel } from "./primitives";
 
-/**
- * Product surfaces for PulsePay and PrideTrade, drawn in HTML and CSS.
- *
- * The pages used to carry decorative panels, a card graphic on PulsePay, a candlestick chart and
- * sparklines on PrideTrade. Those are the two things a reader discounts immediately: invented charts and
- * a render of a card. They also say nothing about whether the product works.
- *
- * These are drawn from the real screens instead: the actions PulsePay offers (transfer, airtime,
- * data, cards, gift cards), the fees it shows before you confirm, and the exchange surfaces PrideTrade
- * uses (naira funding by bank transfer, market pairs, withdrawal address allowlisting, a payment PIN
- * separate from the password). Text and borders only, no images, no canvas, nothing to download,
- * sharp on any screen.
- *
- * ## Illustrative, and labelled as such
- *
- * The balances and rates below are plausible, not live. The footnote says so, the figures are
- * `aria-hidden` so a screen reader is not read invented money, and nothing here claims to be a
- * measurement.
- */
-
 const naira = (value: number) =>
   `₦${value.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -108,8 +88,6 @@ export function PrideSurface({ className }: { className?: string }) {
         </span>
       </div>
 
-      {/* Accounts and assets in one switcher: fiat on the left, crypto on the right, so the shape of
-          the product reads before a single number does. */}
       <div className="flex gap-1.5 overflow-hidden border-b border-border px-4 py-3">
         {["USD", "EUR", "GBP", "NGN", "USDT", "BTC"].map((code) => {
           const active = code === "USD";
@@ -186,7 +164,6 @@ export function PrideSurface({ className }: { className?: string }) {
   );
 }
 
-/** The honest footnote both surfaces carry. */
 export function SurfaceNote() {
   return (
     <p className="type-meta mt-3 text-center text-[10px]">

@@ -1,16 +1,3 @@
-/**
- * Human-readable phrasing for audit-log actions.
- *
- * The log stores machine-readable action keys (`content.published`), which are right for filtering
- * and wrong for reading. This maps each to a verb phrase that completes the sentence
- * "{actor} {phrase} {entity}", so an entry renders as "Ada published Owning our platform" rather
- * than "Ada content.published Owning our platform".
- *
- * Kept beside the components that render it, and typed against `ActivityAction`, so adding an
- * action to the closed list in `src/lib/cms/types.ts` without giving it a phrase is a type error
- * rather than a raw key leaking into the interface.
- */
-
 import type { ActivityAction } from "@/lib/cms/types";
 
 export const ACTIVITY_LABELS: Record<ActivityAction, string> = {
@@ -69,12 +56,6 @@ export const ACTIVITY_LABELS: Record<ActivityAction, string> = {
   "knowledge.deleted": "removed from the assistant knowledge base",
 };
 
-/**
- * Groups actions for the activity screen's filter.
- *
- * Grouped rather than a flat list of forty options: "Show me security events" is a question people
- * actually ask, and "Show me content.unpublished" is not.
- */
 export const ACTIVITY_FILTER_GROUPS: { label: string; actions: ActivityAction[] }[] = [
   {
     label: "Security and sign-in",
@@ -138,7 +119,6 @@ export const ACTIVITY_FILTER_GROUPS: { label: string; actions: ActivityAction[] 
   },
 ];
 
-/** Actions worth colouring as a warning or a failure in the log. */
 export const ACTIVITY_TONE: Partial<Record<ActivityAction, "danger" | "warning">> = {
   "login.failed": "warning",
   "login.locked": "danger",

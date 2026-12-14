@@ -1,29 +1,8 @@
-/**
- * The Website Manager's UI primitives.
- *
- * ## Why these are hand-built
- *
- * The public site vendors only two shadcn components (`accordion`, `dialog`), the codebase's
- * convention is to write what it needs rather than pull in a component library. That convention is
- * kept here, and it also lets the admin panel share the site's design tokens directly: every
- * colour below is a CSS custom property from `src/styles.css`, so the panel and the website cannot
- * drift apart, and a change to the brand palette moves both.
- *
- * ## The visual language
- *
- * Deliberately restrained, because the alternative reads as a template. Flat surfaces with hairline
- * borders, one elevation level for things that float, tight tracking on headings, generous vertical
- * rhythm, and a single accent colour used sparingly for primary actions and active state. No
- * gradients, no coloured panels, no drop shadows on static content.
- */
-
 import { forwardRef, useId, type ReactNode } from "react";
 import { Check, ChevronDown, Eye, EyeOff, Loader2, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { StatusTone } from "@/lib/cms/types";
-
-// ─── Buttons ─────────────────────────────────────────────────────────────────
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 type ButtonSize = "sm" | "md" | "lg";
@@ -46,7 +25,6 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Swaps the icon for a spinner and disables the button, so double-submits are impossible. */
   loading?: boolean;
   icon?: LucideIcon;
   iconPosition?: "left" | "right";
@@ -77,8 +55,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
-      // A loading button must not be clickable again; relying on the caller to also pass
-      // `disabled` would eventually be forgotten and produce duplicate writes.
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
@@ -98,7 +74,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-/** A square icon-only button. `label` is required, it becomes the accessible name. */
 export const IconButton = forwardRef<
   HTMLButtonElement,
   Omit<ButtonProps, "children" | "icon"> & { icon: LucideIcon; label: string }
@@ -126,8 +101,6 @@ export const IconButton = forwardRef<
     </button>
   );
 });
-
-// ─── Surfaces ────────────────────────────────────────────────────────────────
 
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -177,7 +150,6 @@ export function CardHeader({
   );
 }
 
-/** Page-level heading. Kept separate from `CardHeader` so the two scales stay distinct. */
 export function PageHeader({
   title,
   description,
@@ -207,15 +179,6 @@ export function PageHeader({
   );
 }
 
-// ─── Status and badges ───────────────────────────────────────────────────────
-
-/**
- * Tone → colour, in one place.
- *
- * Every status in the system (content states, AI request states, account states) maps to a
- * `StatusTone`, so a pill's colour is never chosen at the call site. That is what stops "published"
- * being green on one screen and blue on another.
- */
 const TONE_CLASSES: Record<StatusTone, string> = {
   neutral: "bg-secondary text-muted-foreground border-border",
   info: "bg-blue-50 text-blue-700 border-blue-200",
@@ -272,15 +235,6 @@ export function Badge({ children, className }: { children: ReactNode; className?
   );
 }
 
-// ─── Form controls ───────────────────────────────────────────────────────────
-
-/**
- * A labelled form field.
- *
- * The label is wired to the control with a generated id, and the hint or error is wired with
- * `aria-describedby`, so screen readers announce the constraint along with the field rather than
- * leaving it as unattached text nearby.
- */
 export function Field({
   label,
   hint,
@@ -346,14 +300,6 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
   },
 );
 
-/**
- * A password field that can be read back.
- *
- * Typing a long password twice on a phone keyboard, with every character masked, is how people end
- * up locked out of their own account, they cannot see the typo that caused it. The reveal toggle
- * is deliberately per-field and defaults to hidden, so a shoulder-surfer sees nothing unless the
- * person holding the phone chooses otherwise.
- */
 export const PasswordInput = forwardRef<
   HTMLInputElement,
   Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">
@@ -417,12 +363,6 @@ export const Select = forwardRef<
   );
 });
 
-/**
- * A switch.
- *
- * `role="switch"` with `aria-checked` rather than a styled checkbox: assistive technology then
- * announces "on/off" instead of "checked", which is what a visibility toggle actually means.
- */
 export function Toggle({
   checked,
   onChange,
@@ -471,7 +411,6 @@ export function Toggle({
   );
 }
 
-/** A segmented control, for two to four mutually exclusive options. */
 export function SegmentedControl<T extends string>({
   value,
   onChange,
@@ -517,7 +456,6 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-/** A checkbox with a visible tick, for multi-select lists. */
 export function Checkbox({
   checked,
   onChange,
@@ -558,8 +496,6 @@ export function Checkbox({
   );
 }
 
-// ─── Tables ──────────────────────────────────────────────────────────────────
-
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className="border-border overflow-x-auto rounded-xl border">
@@ -594,7 +530,6 @@ export function Td({ children, className, ...rest }: React.TdHTMLAttributes<HTML
   );
 }
 
-/** A hoverable row. Rows are not clickable wholesale, see the note in `EmptyState`. */
 export function Tr({ children, className, ...rest }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr className={cn("hover:bg-secondary/40 transition-colors", className)} {...rest}>
@@ -603,15 +538,6 @@ export function Tr({ children, className, ...rest }: React.HTMLAttributes<HTMLTa
   );
 }
 
-// ─── States ──────────────────────────────────────────────────────────────────
-
-/**
- * An empty state.
- *
- * Always says what the thing is *for* and offers the action that creates the first one. "No blog
- * posts yet" alone leaves someone hunting for the button; a described empty state is the cheapest
- * onboarding a tool can have.
- */
 export function EmptyState({
   icon: Icon,
   title,
@@ -646,12 +572,6 @@ export function EmptyState({
   );
 }
 
-/**
- * A loading placeholder.
- *
- * Shaped like the content it replaces, so the layout does not jump when data arrives. A centred
- * spinner is easier to write and worse to use.
- */
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div className={cn("bg-secondary animate-pulse rounded-md", className)} aria-hidden="true" />
@@ -677,12 +597,6 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-/**
- * An error state with a retry.
- *
- * Shows the server's message verbatim. A generic "something went wrong" throws away the one piece
- * of information that would let someone resolve it themselves.
- */
 export function ErrorState({
   title = "Could not load this",
   message,
@@ -715,13 +629,6 @@ export function ErrorState({
   );
 }
 
-/**
- * A banner explaining that an optional integration is not configured.
- *
- * Used where a capability is genuinely unavailable, media storage, the AI manager. It names the
- * environment variables to set, because the person reading it is usually also the person who can
- * set them, and "contact your administrator" is useless when you *are* the administrator.
- */
 export function NotConfiguredNotice({
   title,
   children,
@@ -744,14 +651,10 @@ export function NotConfiguredNotice({
   );
 }
 
-// ─── Layout helpers ──────────────────────────────────────────────────────────
-
-/** A filter/action bar above a list. */
 export function Toolbar({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("mb-4 flex flex-wrap items-center gap-2", className)}>{children}</div>;
 }
 
-/** A labelled statistic. Used across the dashboard and detail sidebars. */
 export function Metric({
   label,
   value,
@@ -792,7 +695,6 @@ export function Metric({
   );
 }
 
-/** A key/value row, for detail panels. */
 export function DetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="border-border flex items-start justify-between gap-4 border-b py-2.5 last:border-0">
@@ -804,7 +706,6 @@ export function DetailRow({ label, children }: { label: ReactNode; children: Rea
   );
 }
 
-/** A hairline divider with an optional centred label. */
 export function Divider({ label }: { label?: string }) {
   if (!label) return <hr className="border-border my-6" />;
   return (

@@ -5,34 +5,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- *
- * ## Two themes, one token vocabulary
- *
- * There are two surfaces in this repo with opposite needs: the public marketing site is dark,
- * and the Website Manager at /admin is a light document-editing tool. Rather than fork the
- * vocabulary, `:root` holds the light values and the `.site` block below *re-points the same
- * semantic tokens* at the dark ENICE palette. `SiteShell` puts `.site` on the public tree, so
- * every `bg-background` / `text-muted-foreground` / `border-border` inside it resolves dark
- * while /admin keeps resolving light. One set of utilities, no `dark:` duplication, and no way
- * for a section to be styled for the wrong theme.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .site (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- *
- * Note that every mapping below is `inline`, which is what makes the scoping work: Tailwind
- * substitutes `var(--foo)` into the generated rule instead of snapshotting its value, so the
- * variable is resolved at the element and `.site` can override it. The radius scale relies on
- * the same property, which is why `.site` can run a different radius ramp from /admin.
- */
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -75,7 +47,6 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Public-site surfaces and accents. Defined on `.site`; see that block for values. */
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -100,34 +71,30 @@
   --font-mono:
     ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Enterprise Light — brand blue + charcoal. Used by the Website Manager at /admin.
-   * `--primary` is the mark blue, which needs no tint here: on white it measures 6.67:1, so
-   * unlike the dark theme the admin side can use the brand colour literally. */
-  --background: oklch(1 0 0); /* #FFFFFF */
-  --foreground: oklch(0.21 0.02 264); /* #111827 charcoal */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.21 0.02 264);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.02 264);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.02 264);
-  --primary: oklch(0.494 0.252 263.1); /* #0048ED the mark blue — 6.67:1 on white */
+  --primary: oklch(0.494 0.252 263.1);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.97 0.005 250); /* #F8F9FA alabaster */
+  --secondary: oklch(0.97 0.005 250);
   --secondary-foreground: oklch(0.21 0.02 264);
   --muted: oklch(0.97 0.005 250);
-  --muted-foreground: oklch(0.45 0.02 260); /* #4B5563 slate */
-  --accent: oklch(0.42 0.05 257); /* #334155 slate accent */
+  --muted-foreground: oklch(0.45 0.02 260);
+  --accent: oklch(0.42 0.05 257);
   --accent-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.58 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.92 0.005 250); /* #E5E7EB */
+  --border: oklch(0.92 0.005 250);
   --input: oklch(0.92 0.005 250);
   --ring: oklch(0.494 0.252 263.1);
-  /* The mark blue stepped toward pale, so a series reads as one brand rather than five hues. */
-  --chart-1: oklch(0.494 0.252 263.1); /* #0048ED */
-  --chart-2: oklch(0.575 0.191 264.3); /* #3D6FE8 */
-  --chart-3: oklch(0.67 0.132 263.7); /* #6B93E6 */
-  --chart-4: oklch(0.797 0.078 263.6); /* #A3BDF0 */
-  --chart-5: oklch(0.894 0.039 266.5); /* #D0DCF7 */
+  --chart-1: oklch(0.494 0.252 263.1);
+  --chart-2: oklch(0.575 0.191 264.3);
+  --chart-3: oklch(0.67 0.132 263.7);
+  --chart-4: oklch(0.797 0.078 263.6);
+  --chart-5: oklch(0.894 0.039 266.5);
   --sidebar: oklch(0.99 0 0);
   --sidebar-foreground: oklch(0.21 0.02 264);
   --sidebar-primary: oklch(0.494 0.252 263.1);
@@ -137,68 +104,26 @@
   --sidebar-border: oklch(0.92 0.005 250);
   --sidebar-ring: oklch(0.494 0.252 263.1);
 
-  /* ── ENICE brand canon ──────────────────────────────────────────────────
-   * These values are the brand itself and are written as the brand specifies
-   * them, not converted, so the spec is checkable against this file.
-   * Everything accented in the design system is derived from them.
-   *
-   * `--enice-blue` is the mark blue, and it is the same literal as the `E` in
-   * `public/brand/enice-mark.svg` and the `BLUE` constant in
-   * `scripts/brand-mark.mjs`. If it changes, it changes in all three — the
-   * whole point of the value being written here in hex is that the comparison
-   * is a string comparison. See `docs/brand.md`.
-   */
   --enice-canvas: #05070d;
   --enice-blue: #0048ed;
   --enice-white: #f7f8fa;
 
-  /* Ambient light, both stops drawn from the mark blue. Blue carries far less
-     luminance than the amber this replaced, so the alphas are higher for the
-     same perceived lift — 5% blue on near-black is invisible. */
   --enice-mesh-azure: rgb(0 72 237 / 0.14);
   --enice-mesh-cobalt: rgb(107 152 255 / 0.07);
 
-  /* The ENICE mark gradient. Reserved for the wordmark — see `.enice-mark`. */
   --mark-1: #f7f8fa;
   --mark-2: #6b98ff;
   --mark-3: #0048ed;
   --mark-4: #001f6b;
 
-  /* ── Layout scale ───────────────────────────────────────────────────────
-   * Section rhythm and gutters are fluid rather than a pile of responsive
-   * variants, which is what stops one band being py-28 and the next py-36.
-   */
-  --page-width: 80rem; /* 1280px — the central content grid */
+  --page-width: 80rem;
   --page-gutter: clamp(1.25rem, 4vw, 2rem);
-  --section-y: clamp(4.5rem, 8vw, 8rem); /* standard band */
-  --section-y-tight: clamp(3rem, 5vw, 4.5rem); /* ribbons, strips */
-  --section-y-loose: clamp(5.5rem, 10vw, 10rem); /* the one or two hero-adjacent bands */
-  --measure: 46rem; /* comfortable reading width for prose */
+  --section-y: clamp(4.5rem, 8vw, 8rem);
+  --section-y-tight: clamp(3rem, 5vw, 4.5rem);
+  --section-y-loose: clamp(5.5rem, 10vw, 10rem);
+  --measure: 46rem;
 }
 
-/*
- * The public marketing site: dark, near-black canvas with off-white type and electric blue.
- *
- * The palette is the mark: blue, white, near-black, and nothing else. Blue is an accent only —
- * the dominant surfaces stay canvas and the dominant type stays bone.
- *
- * ## Why the accent is a ramp and not just `--enice-blue`
- *
- * The mark blue is `#0048ed`, which measures **3.02:1 on the canvas**. That is fine for a logo
- * and unusable for type, and the accent carries ~170 small uppercase labels (`.eyebrow`,
- * `text-electric`). So the accent splits by job:
- *
- *   --electric        a tint of the mark blue, same hue, bright enough to set type   7.25:1
- *   --electric-deep   the mark blue itself, for solid fills where type sits ON it    3.02:1
- *   --electric-shadow the gradient tail, decorative only                            1.35:1
- *
- * All three sit at hue 222 — the mark's own hue — so the ramp reads as one colour rather than
- * three blues. Only `--electric` may carry text; `-deep` and `-shadow` are fills and stops.
- * That is why `--primary` below is `--electric` and not `--electric-deep`: `text-primary` is
- * live on the public site (prose links in `DocRenderer`, the legal pages, `StyledText`), and
- * pointing it at the mark blue would fail contrast on every one of them. The solid mark blue
- * gets its moment in `.btn-primary`, where the type on top is white.
- */
 .site.theme-light .logo-mark-dark {
   display: none;
 }
@@ -210,48 +135,27 @@
 .site {
   color-scheme: dark;
 
-  /* Radius ramp: sm 2 · md 4 · lg 6 · xl 10 · 2xl 14 · 3xl 18. Sharp corners read as
-     instrumentation rather than a consumer app; the public site is a platform surface. */
   --radius: 0.375rem;
 
-  /* Bone ramp — the mark's white stepped toward the canvas, so text tiers never shift
-     temperature. Very slightly cool (hue 220, 9-23% saturation) to sit with the blue rather
-     than against it; the previous ramp was warm off-white, which is what made the old theme
-     read as a different brand from the logo. */
-  /* Every tier clears 4.5:1 against the canvas, the `--surface-2` cards AND `--surface-3`
-     hover, measured rather than eyeballed: an earlier pass put `--bone-faint` at #727371,
-     which failed on metadata labels (4.12:1 on canvas, 3.68:1 on a card) — and metadata is
-     exactly the text that is already small. */
-  --bone: #f7f8fa; /* 18.9:1 on canvas */
-  --bone-strong: #c6cad2; /* 12.3:1 */
-  --bone-soft: #a0a6b2; /*  8.2:1 */
-  --bone-faint: #888f9c; /*  6.2:1 on canvas, 5.6:1 on a card, 5.1:1 on hover */
-
-  /* The accent ramp, drawn from the mark. Restrained by design: labels, icons, fine borders,
-     and the one solid CTA. See the note above for which tier may carry text. */
-  --electric: #6b98ff; /* 7.25:1 on canvas — the only tier that may set type */
-  --electric-deep: #0048ed; /* the mark blue. Fills only: 3.02:1 */
-  --electric-shadow: #001f6b; /* gradient tail, decorative only */
-
-  /* Product accents sampled from each live platform and lifted only where needed for readable
-     small text on the shared dark surfaces. */
+  --bone: #f7f8fa;
+  --bone-strong: #c6cad2;
+  --bone-soft: #a0a6b2;
+  --bone-faint: #888f9c;
+  --electric: #6b98ff;
+  --electric-deep: #0048ed;
+  --electric-shadow: #001f6b;
   --pulsepay-accent: #d76550;
   --pride-accent: #d4af37;
 
-  /* Product accents as utility classes, for the places that are not inside a product theme —
-     the homepage presents both products side by side and needs both colours at once. */
   --product-accent-pulsepay: var(--pulsepay-accent);
   --product-accent-pride: var(--pride-accent);
 
-  /* Surfaces, each a small lift of the canvas toward bone. */
-  --surface-1: #0b0e15; /* recessed bands, inputs at rest */
-  --surface-2: #12151d; /* cards and panels */
-  --surface-3: #1b1f29; /* hover, active, raised detail */
-
+  --surface-1: #0b0e15;
+  --surface-2: #12151d;
+  --surface-3: #1b1f29;
   --hairline: rgb(247 248 250 / 0.1);
   --hairline-strong: rgb(247 248 250 / 0.16);
-  --positive: #4ec08d; /* operational / success, the one accent that is not the brand blue */
-
+  --positive: #4ec08d;
   --background: var(--enice-canvas);
   --foreground: var(--bone);
   --card: var(--surface-2);
@@ -259,18 +163,16 @@
   --popover: var(--surface-2);
   --popover-foreground: var(--bone);
 
-  /* The brand accent, as a semantic token: blue type on the canvas, near-black type on blue.
-     Text-safe by construction — see the note above this block. */
   --primary: var(--electric);
   --primary-foreground: var(--enice-canvas);
 
   --secondary: var(--surface-1);
   --secondary-foreground: var(--bone);
   --muted: var(--surface-1);
-  --muted-foreground: var(--bone-soft); /* 8.2:1 on canvas */
+  --muted-foreground: var(--bone-soft);
   --accent: var(--electric);
   --accent-foreground: var(--enice-canvas);
-  --destructive: #ff6b6b; /* 7.3:1 — warmed and brightened, the old #e2725b muddied on a cool canvas */
+  --destructive: #ff6b6b;
   --destructive-foreground: var(--enice-canvas);
   --border: var(--hairline);
   --input: var(--hairline-strong);
@@ -306,26 +208,13 @@
   --ring: var(--pride-accent);
 }
 
-/*
- * Light bands on the public site.
- *
- * The homepage alternates white corporate bands with the dark ENICE canvas. Rather than restyle
- * every component for a second background, this re-points the same semantic tokens `.site` sets
- * — exactly the trick `.site` itself plays on `:root` — so `text-foreground`, `bg-surface-1`,
- * `border-border`, `.panel`, `.btn-secondary`, the FAQ accordion and the partner strip all
- * render correctly on white without a single `dark:`/`light:` variant.
- *
- * The accent stays the brand: on white the mark blue `#0048ed` measures 6.67:1, so here it can
- * carry type literally and `--electric` *is* the mark blue.
- */
 .theme-light {
   color-scheme: light;
 
-  --bone: #0b1220; /* 18.6:1 on white */
-  --bone-strong: #273249; /* 12.9:1 */
-  --bone-soft: #4a5568; /*  7.5:1 */
-  --bone-faint: #5f6b7e; /*  5.6:1 */
-
+  --bone: #0b1220;
+  --bone-strong: #273249;
+  --bone-soft: #4a5568;
+  --bone-faint: #5f6b7e;
   --electric: #0048ed;
   --electric-deep: #0048ed;
   --electric-shadow: #001f6b;
@@ -445,13 +334,6 @@
     text-wrap: pretty;
   }
 
-  /*
-   * One visible focus state for the whole site.
-   *
-   * Keyboard focus was previously only as visible as each component's own styling made it,
-   * which on a near-black canvas meant several controls had no perceptible focus at all.
-   * `:focus-visible` keeps it off mouse clicks, so this costs the pointer experience nothing.
-   */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -465,10 +347,6 @@
 }
 
 @layer components {
-  /* ── Layout ───────────────────────────────────────────────────────────────
-   * `.page-shell` is the central content grid: one max width, one gutter pair,
-   * everywhere. `.section` owns vertical rhythm so bands cannot drift apart.
-   */
   .page-shell {
     margin-inline: auto;
     width: 100%;
@@ -502,16 +380,6 @@
     padding-block: var(--section-y-loose);
   }
 
-  /* ── Typography ───────────────────────────────────────────────────────────
-   * A fixed set of roles. Sizes are fluid so there is one definition per role
-   * instead of a different sm:/lg:/xl: chain per section.
-   */
-  /*
-   * The display role tops out at 3.5rem. The first pass allowed 4.75rem, which pushed the hero
-   * headline to five lines at 1440px and drove the CTAs to the fold — the opposite of the
-   * confidence a large headline is supposed to convey. Hierarchy here comes from the gap between
-   * the roles and the whitespace around them, not from absolute size.
-   */
   .type-display {
     font-size: clamp(2.125rem, 4.4vw, 3.5rem);
     line-height: 1.04;
@@ -543,16 +411,12 @@
   }
 
   .type-body {
-    /* 16px: the size a reader expects on a corporate site. At 15px the body sat a notch under the
-       browser default, which reads as cramped rather than considered. */
     font-size: 1rem;
     line-height: 1.68;
     color: var(--muted-foreground);
     text-wrap: pretty;
   }
 
-  /* Small uppercase label. Blue, because this is exactly the "small highlight"
-     the accent is for — and it is the one place the brand blue appears on every page. */
   .eyebrow {
     display: inline-flex;
     align-items: center;
@@ -569,7 +433,6 @@
     color: var(--muted-foreground);
   }
 
-  /* Restrained metadata: timestamps, counters, captions. */
   .type-meta {
     font-size: 0.75rem;
     line-height: 1.5;
@@ -577,16 +440,11 @@
     color: var(--bone-faint);
   }
 
-  /* Figures read as data, not prose. */
   .tnum {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
 
-  /* ── Surfaces ─────────────────────────────────────────────────────────────
-   * One card treatment. The inset top highlight is what reads as "premium" on a
-   * near-black canvas, where a drop shadow does almost nothing.
-   */
   .panel {
     position: relative;
     border-radius: var(--radius-xl);
@@ -612,8 +470,6 @@
       inset 0 1px 0 color-mix(in srgb, white 12%, transparent);
   }
 
-  /* PulsePay wordmark */
-  /* PulsePay wordmark: colour only the Pay portion */
   .product-theme-pulsepay .pulsepay-wordmark h1 .text-electric {
     color: #cc444b !important;
     -webkit-text-fill-color: #cc444b !important;
@@ -629,8 +485,6 @@
       0 24px 48px -28px rgb(0 0 0 / 0.75);
   }
 
-  /* Hover affordance for interactive cards. Colour and border only — no lift, so
-     a grid of cards does not bounce as the pointer crosses it. */
   .panel-interactive {
     transition:
       background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -642,8 +496,6 @@
     border-color: var(--hairline-strong);
   }
 
-  /* Homepage product cards inherit a product-specific, text-safe `--electric` value. The color
-     stays on the existing accent details rather than replacing the shared surface/text system. */
   .product-accent-card {
     overflow: hidden;
     border-color: color-mix(in srgb, var(--electric) 24%, var(--border));
@@ -675,8 +527,6 @@
     border-color: color-mix(in srgb, var(--electric) 62%, var(--border));
   }
 
-  /* Portfolio cards use the same enterprise shell while making each product palette unmistakable
-     inside its interface preview and primary action. */
   .portfolio-product-card {
     border-color: color-mix(in srgb, var(--electric) 36%, var(--border));
   }
@@ -712,8 +562,6 @@
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--electric) 18%, transparent);
   }
 
-  /* Hairline-divided grid: children sit on the border colour and paint their own
-     background, which is how the 1px rules between cards stay exactly 1px. */
   .grid-hairline {
     display: grid;
     gap: 1px;
@@ -727,10 +575,6 @@
     background-color: var(--background);
   }
 
-  /* ── Buttons ──────────────────────────────────────────────────────────────
-   * Three treatments, deliberately few. Hover is a small tonal shift; no scale,
-   * no shadow bloom, no icon gymnastics beyond a 2px nudge.
-   */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -764,15 +608,6 @@
     font-size: 0.875rem;
   }
 
-  /*
-   * The primary CTA is the one solid area of the mark blue on the page, and the only place
-   * `--electric-deep` appears as a surface. White type on it measures 6.67:1.
-   *
-   * It used to be a bone button on near-black. That was the right call for a warm palette with
-   * no strong brand hue to spend, but the brand does have one, and a site whose logo is blue
-   * should not have to explain why none of its buttons are. Hover brightens rather than darkens,
-   * because on a near-black canvas a darker button reads as disabled.
-   */
   .btn-primary {
     background-color: var(--electric-deep);
     border-color: var(--electric-deep);
@@ -780,7 +615,7 @@
   }
 
   .btn-primary:hover {
-    background-color: #1f5cff; /* 5.21:1 with white */
+    background-color: #1f5cff;
     border-color: #1f5cff;
   }
 
@@ -812,11 +647,6 @@
     cursor: not-allowed;
   }
 
-  /* ── Atmosphere ───────────────────────────────────────────────────────────
-   * Ambient blue lighting, the only large-area use of the accent. Both stops are
-   * at or under 14% alpha, so the surface stays near-black and never reads as a
-   * blue panel. Purely decorative: always paired with aria-hidden.
-   */
   .mesh-glow {
     position: absolute;
     inset: 0;
@@ -833,8 +663,6 @@
     background: radial-gradient(52rem 26rem at 50% 0%, var(--enice-mesh-azure), transparent 72%);
   }
 
-  /* The technical grid backdrop. Replaces nine hand-tuned inline copies that had
-     drifted to four different line colours and three different cell sizes. */
   .tech-grid {
     position: absolute;
     inset: 0;
@@ -854,7 +682,6 @@
     opacity: 0.5;
   }
 
-  /* Hairline that fades at both ends — used to close sections without a hard rule. */
   .rule-fade {
     height: 1px;
     border: 0;
@@ -867,10 +694,6 @@
     );
   }
 
-  /* ── The ENICE mark ───────────────────────────────────────────────────────
-   * The only place the four-stop brand gradient appears. Falls back to bone where
-   * background-clip: text is unsupported.
-   */
   .enice-mark {
     color: var(--mark-1);
     background-image: linear-gradient(
@@ -890,22 +713,6 @@
     }
   }
 
-  /* ── Third-party logos ────────────────────────────────────────────────────
-   * Renders any partner mark as a flat bone silhouette, then returns its real
-   * colours on hover.
-   *
-   * Two problems, one treatment. Legibility: Vercel's and Resend's marks are
-   * `#000000`, so they were invisible on the canvas — and they are upstream brand
-   * assets, so recolouring the files is both wrong and impossible to do safely for
-   * logos an administrator uploads later. Composition: six full-colour marks
-   * (orange, blue, green) in a restrained near-black and bone palette read as
-   * clip art and fight everything around them.
-   *
-   * The filter chain flattens any input — colour, black, white — to a single
-   * value, which is why it also covers whatever gets uploaded next. Shape is
-   * preserved, which is what brand guidelines actually care about, and hover
-   * restores the mark in full.
-   */
   .logo-mono {
     filter: grayscale(1) brightness(0) invert(0.95);
     opacity: 0.7;
@@ -920,42 +727,16 @@
     opacity: 1;
   }
 
-  /* Edge-fade mask for horizontally scrolling / marquee rows. */
   .edge-fade {
     mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
     -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
   }
 
-  /* ── Mobile card rows ─────────────────────────────────────────────────────
-   * Cards stack on a phone and become a grid from `sm` up. Deliberately NOT a
-   * horizontal scroller.
-   *
-   * An earlier version made each row a `scroll-snap-type: x mandatory` scroller
-   * so a four-card row could be swiped instead of stacking. It broke vertical
-   * scrolling: the rows are tall, so they covered most of the screen, and any
-   * slightly diagonal swipe was captured as a horizontal gesture — the page
-   * simply would not move under your thumb. Reported from a real device, and
-   * reproducible.
-   *
-   * There is no partial fix worth having. `touch-action: pan-y` gives the page
-   * its vertical gesture back but kills the horizontal swipe the row existed
-   * for, and mandatory snap is a known source of scroll trapping on Android
-   * regardless. A page that scrolls is worth more than a row that swipes, and
-   * stacked cards are what most large product sites do on mobile anyway.
-   */
   .card-row {
     display: grid;
     gap: 1.25rem;
   }
 
-  /*
-   * Expands a small control's touch area to 44px without moving anything.
-   *
-   * An audit at 390px found 26–31 controls per page under the 44px minimum —
-   * footer links at 16px tall, the social icons at 36px, inline text links at
-   * 15px. Adding padding would have reflowed every one of those layouts, so the
-   * hit area is an invisible pseudo-element centred on the control instead.
-   */
   .tap {
     position: relative;
   }
@@ -973,9 +754,6 @@
   }
 }
 
-/* ── Light-band component overrides ─────────────────────────────────────────
- * The few component treatments that hardcode a bone-on-dark value rather than reading a token.
- */
 @layer components {
   .theme-light .btn-secondary {
     background-color: #ffffff;
@@ -998,7 +776,6 @@
       0 24px 48px -28px rgb(11 18 32 / 0.25);
   }
 
-  /* Partner marks: flatten to charcoal instead of bone. */
   .theme-light .logo-mono {
     filter: grayscale(1) brightness(0);
     opacity: 0.62;
@@ -1009,9 +786,6 @@
     color: var(--bone);
   }
 
-  /* ── Homepage ──────────────────────────────────────────────────────────── */
-
-  /* The hero field: the canvas lit from the right by the mark blue, the way a product shot is lit. */
   .hero-brand {
     background-color: var(--enice-canvas);
     background-image:
@@ -1020,7 +794,6 @@
       linear-gradient(180deg, #05070d 0%, #061031 100%);
   }
 
-  /* A deep brand band (the ENICE Engine, the closing CTA). */
   .band-brand {
     background-color: #061031;
     background-image:
@@ -1035,7 +808,6 @@
       linear-gradient(120deg, #0039c0 0%, #0048ed 55%, #1f5cff 100%);
   }
 
-  /* The tinted frame a product interface sits in, as on a large SaaS homepage. */
   .mock-frame {
     position: relative;
     overflow: hidden;
@@ -1046,7 +818,6 @@
       radial-gradient(24rem 16rem at 0% 100%, rgb(107 152 255 / 0.18), transparent 70%);
   }
 
-  /* White UI card used inside every mock. */
   .mock-card {
     border-radius: 0.875rem;
     border: 1px solid rgb(11 18 32 / 0.08);
@@ -1057,7 +828,6 @@
       0 18px 40px -18px rgb(11 18 32 / 0.28);
   }
 
-  /* Product icon tile: a solid gradient chip in the mark blue, like an app icon. */
   .app-icon {
     display: grid;
     place-items: center;
@@ -1069,7 +839,6 @@
       0 10px 24px -12px rgb(0 72 237 / 0.7);
   }
 
-  /* Underlined text action, the corporate "Learn more". */
   .link-underline {
     display: inline-flex;
     align-items: center;
@@ -1086,7 +855,6 @@
     color: var(--electric);
   }
 
-  /* Solid white button for use on the blue CTA band. */
   .btn-inverse {
     background-color: #ffffff;
     border-color: #ffffff;
@@ -1109,7 +877,6 @@
     border-color: #ffffff;
   }
 
-  /* Inside @layer components */
   .pulsepay-wordmark .eyebrow {
     display: inline-block;
     gap: 0;
@@ -1148,49 +915,27 @@
     line-height: 1.35;
     font-size: 0.625rem;
   }
-
-  /* Inside @layer components */
-  /* .pulsepay-wordmark .eyebrow {
-  display: inline-block;
-  gap: 0;
-  text-align: left;
-  letter-spacing: 0.08em;
-  word-spacing: normal;
-  line-height: 1.4;
-} */
 }
 
-/* ── Touch and small-screen refinements ─────────────────────────────────────
- * Keyed on `pointer: coarse` rather than a width breakpoint: the constraint is
- * the finger, not the viewport, so this correctly covers a large tablet and
- * correctly leaves a small desktop window alone.
- */
 @media (pointer: coarse) {
   .site {
-    /* A touch UI needs more room between adjacent targets than a cursor does. */
     --section-y: clamp(4rem, 12vw, 6rem);
     --section-y-tight: clamp(2.5rem, 8vw, 3.5rem);
     --section-y-loose: clamp(4.5rem, 14vw, 7rem);
   }
 
-  /* Every button clears the 44px minimum, whatever size variant it carries. */
   .btn,
   .btn-sm,
   .btn-lg {
     min-height: 2.75rem;
   }
 
-  /* So does every form control. The contact form's inputs measured 41–42px — close enough to look
-     fine and still under the threshold, which is exactly the kind of miss that only shows up when
-     someone tries to tap one on a moving train. */
   .site input:not([type="checkbox"]):not([type="radio"]),
   .site select,
   .site textarea {
     min-height: 2.75rem;
   }
 
-  /* The grey flash on tap is a browser default that looks like a bug on a dark
-     site; `:active` states below replace it with something intentional. */
   a,
   button,
   [role="button"],
@@ -1198,7 +943,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Touch has no hover, so pressed feedback is the only affordance there is. */
   .btn:active {
     scale: 0.985;
   }
@@ -1210,16 +954,9 @@
 
 @media (width < 40rem) {
   .site {
-    /* 34px display type turned the homepage headline into six lines on a 390px
-       screen and pushed the CTAs under the fold. */
     --page-gutter: 1.25rem;
   }
 
-  /*
-   * Smaller and tighter than the first attempt, which ran the hero headline to six lines on a
-   * 390px screen. Six lines of 32px type is not a confident headline, it is a wall — and the
-   * giveaway that a layout was scaled down rather than designed for the width.
-   */
   .type-display {
     font-size: clamp(1.5rem, 7vw, 2rem);
     line-height: 1.12;
@@ -1237,8 +974,6 @@
     line-height: 1.55;
   }
 
-  /* Wide display tracking is a desktop luxury; at phone sizes it just costs characters per line
-     and pushes labels onto a second row. */
   .eyebrow {
     font-size: 0.625rem;
     line-height: 1.4;
@@ -1246,15 +981,10 @@
     max-width: 100%;
   }
 
-  /* The technical grid is drawn at 72px cells, which at 390px wide is five
-     visible columns — coarse enough to read as a pattern rather than texture. */
   .tech-grid {
     --grid-cell: 40px;
   }
 
-  /* A row of actions is a stack of full-width targets on a phone. Buttons sized
-     to their label left the primary and secondary CTAs at different widths,
-     which reads as an accident rather than a hierarchy. */
   .btn-stack {
     display: flex;
     flex-direction: column;
@@ -1267,11 +997,6 @@
   }
 }
 
-/* ── Safe areas ─────────────────────────────────────────────────────────────
- * Respect the iOS home indicator and any notch in landscape. Without the bottom
- * inset, the footer's last row and the assistant launcher sit under the home bar
- * on every modern iPhone.
- */
 @supports (padding: env(safe-area-inset-bottom)) {
   .safe-bottom {
     padding-bottom: calc(var(--safe-pad, 0px) + env(safe-area-inset-bottom));
@@ -1283,7 +1008,6 @@
   }
 }
 
-/* ── Hero entrance animations ────────────────────────────────────────────── */
 @keyframes heroUp {
   from {
     opacity: 0;
@@ -1322,13 +1046,11 @@
   animation: heroFadeIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ── Infinite marquee ────────────────────────────────────────────────────── */
 @keyframes marquee {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
-    /* Half the duplicated track plus half of the 3rem gap between both halves. */
     transform: translate3d(calc(-50% - 1.5rem), 0, 0);
   }
 }
@@ -1358,7 +1080,6 @@
   animation-play-state: paused;
 }
 
-/* ── Hover lift ──────────────────────────────────────────────────────────── */
 .hover-lift {
   transition:
     transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -1369,7 +1090,6 @@
   box-shadow: 0 8px 24px -4px rgb(5 7 13 / 0.5);
 }
 
-/* ── Reduced motion ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

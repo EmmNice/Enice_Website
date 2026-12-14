@@ -1,19 +1,3 @@
-/**
- * The Website Manager's application shell: sidebar, top bar, global search and the account menu.
- *
- * Also the authorisation gate. A screen wraps itself in `<AdminShell>` and is therefore guaranteed
- * to render only for a fully authenticated administrator, and only one holding the permission the
- * screen declares. That keeps the check adjacent to the screen it protects instead of in a routing
- * table someone has to remember to update.
- *
- * ## Responsive behaviour
- *
- * Above `lg` the sidebar is a fixed rail. Below it, the same markup becomes an overlay drawer, so
- * there is one navigation implementation rather than a desktop one and a mobile one that drift.
- * The drawer closes on navigation, because leaving it open over the page someone just chose is a
- * classic mobile-admin annoyance.
- */
-
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Menu, Search, ShieldAlert, X } from "lucide-react";
@@ -25,11 +9,8 @@ import { Button, EmptyState } from "./primitives";
 import { AdminAuthScreen } from "./AdminAuthScreen";
 import { AccountMenu, Brand, CommandPalette, SidebarNav } from "./AdminNavigation";
 
-// ─── Shell ───────────────────────────────────────────────────────────────────
-
 export interface AdminShellProps {
   children: ReactNode;
-  /** Screens declare what they require; the shell refuses to render without it. */
   requiredPermission?: Permission;
 }
 
@@ -39,7 +20,6 @@ export function AdminShell({ children, requiredPermission }: AdminShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  // ⌘K / Ctrl+K anywhere in the panel.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -51,13 +31,10 @@ export function AdminShell({ children, requiredPermission }: AdminShellProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // The drawer must not survive a navigation on small screens.
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
 
-  // Anything other than a full session is handled by the auth screen, including the "not
-  // configured" case, which is a deployment problem rather than a credentials one.
   if (phase !== "authenticated") return <AdminAuthScreen />;
 
   const current = activeEntry(pathname);
@@ -131,7 +108,6 @@ function ShellFrame({
 }) {
   return (
     <div className="bg-background min-h-dvh">
-      {/* Desktop rail */}
       <aside className="border-border bg-sidebar fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r lg:flex">
         <Brand />
         <SidebarNav pathname={pathname} />
@@ -148,7 +124,6 @@ function ShellFrame({
         </div>
       </aside>
 
-      {/* Mobile drawer — same nav component, different container. */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
@@ -192,8 +167,6 @@ function ShellFrame({
 
             <div className="hidden min-w-0 flex-1 lg:block">{breadcrumb}</div>
 
-            {/* Presented as a button rather than an input: it opens the palette, and a fake input
-                that does not accept typing in place is worse than an honest control. */}
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -218,13 +191,6 @@ function ShellFrame({
   );
 }
 
-/**
- * Turns an API failure into a message worth showing.
- *
- * Centralised so every screen phrases the same failure the same way, and so the two cases that need
- * different handling, an expired session and a missing permission, are never mistaken for a
- * generic error.
- */
 export function describeError(error: unknown): string {
   if (error instanceof CmsError) {
     if (error.isUnauthenticated) return "Your session expired. Reload the page and sign in again.";

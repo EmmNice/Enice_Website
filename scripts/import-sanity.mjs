@@ -1,26 +1,3 @@
-/**
- * One-time migration: Sanity → the ENICE Website Manager.
- *
- * The blog previously lived in a Sanity dataset. Removing that dependency must not lose the posts
- * already published, so this script reads them from Sanity's public query API and inserts them as
- * `content_items` in our own database.
- *
- * ## Usage
- *
- *   DATABASE_URL=postgres://… node scripts/import-sanity.mjs [--dry-run] [--project=ID] [--dataset=NAME]
- *
- * ## Design notes
- *
- * - **Idempotent.** Matching is on `(kind, slug)` with `ON CONFLICT DO NOTHING`, so running it
- *   twice imports nothing the second time. Safe to re-run after a partial failure.
- * - **Never overwrites.** A post already edited in the Website Manager is left alone; the script
- *   only fills gaps. Re-importing over local edits would silently discard work.
- * - **Read-only against Sanity.** No token is needed and nothing is written there, so the old
- *   dataset survives untouched as a backup until someone deletes it deliberately.
- * - **Portable Text is converted, not preserved.** Sanity's block format is walked and rebuilt as
- *   an `EniceDoc`; anything unrecognised degrades to a paragraph rather than being dropped.
- */
-
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -40,12 +17,6 @@ function valueOf(flag) {
   return match ? match.slice(flag.length + 1) : undefined;
 }
 
-/**
- * Loads the shared TypeScript helpers by bundling them to a temporary ESM file.
- *
- * The sanitisers and the document builder are the same ones the API uses. Reimplementing slug or
- * excerpt logic here would guarantee imported posts differ subtly from ones authored in the panel.
- */
 async function loadModule(entry, name) {
   const outfile = join(ROOT, "node_modules", ".cache", `import-sanity-${name}.mjs`);
   await mkdir(dirname(outfile), { recursive: true });
@@ -59,8 +30,6 @@ async function loadModule(entry, name) {
   });
   return import(`file://${outfile}?t=${Date.now()}`);
 }
-
-// ─── Sanity fetch ────────────────────────────────────────────────────────────
 
 async function fetchSanityPosts() {
   const query =
@@ -89,15 +58,6 @@ async function fetchSanityPosts() {
   }
 }
 
-// ─── Portable Text → EniceDoc ────────────────────────────────────────────────
-
-/**
- * Renders one Portable Text span run into our inline HTML subset.
- *
- * Marks in Portable Text are either decorators (`strong`, `em`, `code`) or references into
- * `markDefs` (links). Both are handled; an unknown mark is ignored and its text kept, which is the
- * same forgiving behaviour the sanitiser has.
- */
 function renderSpans(children, markDefs, escapeHtml) {
   if (!Array.isArray(children)) return "";
 
@@ -125,12 +85,6 @@ function renderSpans(children, markDefs, escapeHtml) {
     .join("");
 }
 
-/**
- * Converts a Sanity body array into an `EniceDoc`.
- *
- * Consecutive list items are grouped into a single list block, because Portable Text represents a
- * list as a run of sibling blocks carrying `listItem`, whereas our format has one block per list.
- */
 function convertBody(body, helpers) {
   const { escapeHtml, sanitizeDoc } = helpers;
   if (!Array.isArray(body)) return sanitizeDoc({ version: 1, blocks: [] });
@@ -178,8 +132,6 @@ function convertBody(body, helpers) {
 
     if (node.listItem) {
       const ordered = node.listItem === "number";
-      // Start a new list when the type changes, so a bulleted run followed by a numbered run
-      // does not collapse into one mis-typed list.
       if (!pendingList || pendingList.ordered !== ordered) {
         flushList();
         pendingList = { id, type: "list", ordered, items: [] };
@@ -205,17 +157,9 @@ function convertBody(body, helpers) {
   }
 
   flushList();
-  // Run through the real sanitiser so imported content is indistinguishable from authored content.
   return sanitizeDoc({ version: 1, blocks });
 }
 
-/**
- * Maps a Sanity category onto one of our content kinds.
- *
- * The old dataset used one `post` type with a `category` field mixing article categories and what
- * are really separate kinds in the new model. CHANGELOG and UPDATE become news entries;
- * ANNOUNCEMENT becomes an announcement; everything else is a blog post.
- */
 function mapKind(category) {
   const value = (category ?? "").toUpperCase();
   if (value === "ANNOUNCEMENT") return "announcement";
@@ -234,11 +178,8 @@ function mapCategory(category, kind) {
   if (upper === "ANNOUNCEMENT") return "Announcement";
   if (upper === "BLOG") return null;
   if (upper === "PRODUCT") return "Product";
-  // Preserve anything unrecognised in title case rather than discarding it.
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
-
-// ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;

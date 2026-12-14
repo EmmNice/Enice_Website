@@ -1,38 +1,3 @@
-/**
- * Renders an `EniceDoc` on the public website.
- *
- * This replaces `@portabletext/react`. Because the document format is ours, the renderer can be a
- * plain switch over block types with the ENICE typography baked in, no component-override map,
- * no vendor schema to satisfy.
- *
- * ## Two themes, one renderer
- *
- * The public site and admin preview support both light and dark rendering through explicit theme classes.
- * Rather than duplicate the renderer, every block reads its classes from a theme object. That is
- * what guarantees the admin's preview is structurally identical to what a visitor sees, the only
- * thing that differs is colour. The two class sets stay separate on purpose: collapsing them would
- * mean one of the two surfaces silently renders for the wrong background.
- *
- * The dark set is written in the public design-system tokens (`bone`, `electric`, `surface-*`), which
- * are declared on `.site`. The Website Manager preview uses its explicit `theme` prop so the
- * rendered document stays independent of the visitor's public-site preference.
- *
- * ## Reading typography
- *
- * Body copy is 1.0625rem / 1.75 in `bone-strong` rather than full bone: long-form text at full
- * brightness on a near-black canvas is fatiguing to read, and the article body is the one surface
- * on the site where someone stays for several minutes. Code blocks and tables scroll on their own
- * axis so a wide sample or a wide table can never push the page sideways on a phone.
- *
- * ## On `dangerouslySetInnerHTML`
- *
- * Inline content is HTML, and it is injected directly. That is safe here for one specific reason:
- * every string was rewritten by `sanitizeInlineHtml` on the server before it was stored, and that
- * function is allowlist-based and re-serialises from its own parse. See `src/lib/cms/sanitize.ts`.
- * The client deliberately does *not* re-sanitise, a second, different implementation running
- * here would be a second thing to get wrong, and would mask a failure of the real gate.
- */
-
 import { useMemo } from "react";
 import type {
   CalloutBlock,
@@ -49,12 +14,9 @@ import type {
 import { docHeadings, resolveVideo, slugify } from "@/lib/cms/doc";
 import { inlineHtmlToText } from "@/lib/cms/sanitize";
 
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
 export type DocTheme = "dark" | "light";
 
 interface ThemeClasses {
-  /** Token scope. Dark needs `.site`; light inherits the admin theme from the document. */
   scope: string;
   paragraph: string;
   heading: Record<HeadingLevel, string>;
@@ -83,8 +45,6 @@ const THEMES: Record<DocTheme, ThemeClasses> = {
   dark: {
     scope: "site",
     paragraph: "mb-6 text-[1.0625rem] leading-[1.75] text-bone-strong",
-    // Generous space above a heading, tight below it: the gap belongs to the section that
-    // follows, which is what makes a long article scannable without rules between parts.
     heading: {
       2: "type-h3 mt-14 mb-4 scroll-mt-24 text-foreground",
       3: "mt-10 mb-3 scroll-mt-24 text-[1.1875rem] font-semibold tracking-[-0.018em] text-foreground",
@@ -109,8 +69,6 @@ const THEMES: Record<DocTheme, ThemeClasses> = {
       head: "bg-surface-1 px-4 py-3 text-left text-[11px] font-semibold tracking-[0.14em] text-bone-soft uppercase",
       cell: "border-t border-border px-4 py-3 text-sm text-bone-strong",
     },
-    // The brand accent carries "warning" and the one accent that is not the brand blue carries "success"; info is
-    // deliberately neutral so the common case does not colour an article.
     callout: {
       info: "border-border bg-surface-1 text-bone-strong",
       success: "border-positive/25 bg-positive/[0.07] text-bone-strong",
@@ -155,19 +113,11 @@ const THEMES: Record<DocTheme, ThemeClasses> = {
   },
 };
 
-/**
- * Link, inline-code and strong styling, applied to the container rather than per element.
- *
- * Inline content arrives as raw HTML, so it cannot carry Tailwind classes of its own. A descendant
- * selector on the wrapper styles it without needing to rewrite the markup.
- */
 const LINK_CLASSES: Record<DocTheme, string> = {
   dark: "[&_a]:font-medium [&_a]:text-electric [&_a]:underline [&_a]:decoration-electric/40 [&_a]:underline-offset-2 [&_a:hover]:decoration-electric [&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-surface-2 [&_code]:px-1.5 [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:text-electric [&_strong]:font-semibold [&_strong]:text-foreground",
   light:
     "[&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/30 [&_a]:underline-offset-2 [&_a:hover]:decoration-primary [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-primary [&_strong]:font-bold [&_strong]:text-foreground",
 };
-
-// ─── Block renderers ─────────────────────────────────────────────────────────
 
 function Heading({
   block,
@@ -176,13 +126,10 @@ function Heading({
   block: Extract<DocBlock, { type: "heading" }>;
   theme: ThemeClasses;
 }) {
-  // The id is derived the same way `docHeadings` derives it, so a table of contents anchors here.
   const id = slugify(inlineHtmlToText(block.html)) || undefined;
   const className = theme.heading[block.level];
   const html = { __html: block.html };
 
-  // A document's top level is `h2`: the page's single `h1` is the article title, so starting the
-  // body any higher would skip a level in the outline.
   if (block.level === 2) return <h2 id={id} className={className} dangerouslySetInnerHTML={html} />;
   if (block.level === 3) return <h3 id={id} className={className} dangerouslySetInnerHTML={html} />;
   return <h4 id={id} className={className} dangerouslySetInnerHTML={html} />;
@@ -214,14 +161,6 @@ function Quote({ block, theme }: { block: QuoteBlock; theme: ThemeClasses }) {
 function Figure({ block, theme }: { block: ImageBlock; theme: ThemeClasses }) {
   return (
     <figure className={block.width === "full" ? "my-10 lg:-mx-24" : "my-8"}>
-      {/*
-        Lazy + async decoding: body images are almost always below the fold, and this keeps them
-        off the critical path without any per-image decision by the author.
-
-        The ratio is fixed rather than intrinsic because the block schema carries no dimensions —
-        without it, every image in a post shifts the paragraphs below it as it loads, which is at
-        its worst for the reader who is already part-way down the article.
-      */}
       <img
         src={block.url}
         alt={block.alt}
@@ -245,8 +184,6 @@ function Video({ block, theme }: { block: VideoBlock; theme: ThemeClasses }) {
           controls
           preload="metadata"
           className={`aspect-video w-full ${theme.media}`}
-          // Poster frames are not part of the block schema; metadata preload gives the browser
-          // enough to show a first frame without downloading the whole file.
         />
       ) : (
         <div className={`relative aspect-video w-full overflow-hidden ${theme.media}`}>
@@ -266,8 +203,6 @@ function Video({ block, theme }: { block: VideoBlock; theme: ThemeClasses }) {
 }
 
 function Table({ block, theme }: { block: TableBlock; theme: ThemeClasses }) {
-  // The frame scrolls on its own axis: a wide table is common in a changelog, and without this
-  // one it widens the document and breaks the whole page on a phone.
   return (
     <figure className={theme.table.frame}>
       <table className="w-full border-collapse">
@@ -303,8 +238,6 @@ function Code({ block, theme }: { block: CodeBlock; theme: ThemeClasses }) {
   return (
     <figure className={theme.code.frame}>
       {block.filename && <div className={theme.code.filename}>{block.filename}</div>}
-      {/* Rendered as a text child, never as HTML — a code sample is the one place where markup
-          must be shown literally rather than interpreted. */}
       <pre className={theme.code.body}>
         <code data-language={block.language}>{block.code}</code>
       </pre>
@@ -343,8 +276,6 @@ function Callout({ block, theme }: { block: CalloutBlock; theme: ThemeClasses })
   );
 }
 
-// ─── Entry point ─────────────────────────────────────────────────────────────
-
 export interface DocRendererProps {
   doc: EniceDoc;
   theme?: DocTheme;
@@ -355,8 +286,6 @@ export function DocRenderer({ doc, theme = "dark", className = "" }: DocRenderer
   const classes = THEMES[theme];
 
   return (
-    // `data-allow-select` is not optional: selection is disabled globally on the site, and prose a
-    // reader cannot copy out of is a real defect rather than a styling detail.
     <div
       className={`${classes.scope} ${LINK_CLASSES[theme]} ${className}`.trim()}
       data-allow-select
@@ -390,8 +319,6 @@ export function DocRenderer({ doc, theme = "dark", className = "" }: DocRenderer
           case "divider":
             return <hr key={block.id} className={classes.divider} />;
           default:
-            // Unreachable for a sanitised document. Rendering nothing rather than throwing means a
-            // future block type deployed to the API before the client cannot break a live page.
             return null;
         }
       })}
@@ -399,14 +326,6 @@ export function DocRenderer({ doc, theme = "dark", className = "" }: DocRenderer
   );
 }
 
-// ─── Table of contents ───────────────────────────────────────────────────────
-
-/**
- * In-page navigation, shown only when an article is long enough to need it.
- *
- * The two-heading threshold matters: a contents list with one entry is visual noise, and on a
- * short post it is worse than nothing.
- */
 export function DocTableOfContents({
   doc,
   theme = "dark",

@@ -1,33 +1,3 @@
-/**
- * The article layout, shared by the public site and the admin preview.
- *
- * ## Why this is one component
- *
- * A preview is only worth having if it is truthful. The usual failure is a preview screen that
- * reimplements the article layout, drifts from the real one, and quietly stops telling the author
- * what their post will look like. So the public route and the Website Manager's preview pane
- * render *this* component, from the same document, through the same `DocRenderer`. The preview
- * differs from production in exactly two respects, both explicit props: the colour `theme`, and
- * the viewport it is constrained to.
- *
- * It accepts a loose `ArticleViewModel` rather than a `ContentItem` so the preview can pass
- * in-progress editor state, including a draft that has never been saved, without inventing the
- * fields a stored record would have.
- *
- * ## Two themes, and why the dark one carries `.site`
- *
- * The component renders no shell and owns no page chrome; the caller places it. Colour comes
- * entirely from the `theme` prop, and the seam is kept because /admin is a light-theme tool that
- * still needs this layout legible on light chrome.
- *
- * The dark palette (`bone`, `electric`, `surface-*`) is declared on `.site`, which `__root.tsx` puts
- * on `<html>` for public routes and removes under /admin. The dark theme therefore *scopes itself*
- * with that class: the admin preview renders `theme="dark"` outside `.site`, and without the scope
- * every token in this file would resolve to nothing and the preview would go blank-on-black. The
- * class only declares custom properties and the canvas colour, so applying it inside the public
- * site, where it is already inherited, changes nothing.
- */
-
 import { ArrowLeft, Calendar, Clock, Tag, User } from "lucide-react";
 import { asDoc, readingMinutes as computeReadingMinutes } from "@/lib/cms/doc";
 import type { ContentAuthor } from "@/lib/cms/types";
@@ -43,30 +13,22 @@ export interface ArticleViewModel {
   coverImageUrl: string | null;
   author: ContentAuthor | null;
   publishedAt: string | null;
-  /** An `EniceDoc`, or anything `asDoc` can repair into one. */
   body: unknown;
-  /** Supplied by the API; recomputed from the body when previewing unsaved work. */
   readingMinutes?: number;
 }
 
 export interface ArticleViewProps {
   article: ArticleViewModel;
   theme?: DocTheme;
-  /** The back link is suppressed in the preview, where there is nowhere to navigate to. */
   backLink?: { label: string; onClick?: () => void; href?: string } | null;
-  /** Rendered below the article, related posts on the public page, nothing in preview. */
   footerSlot?: React.ReactNode;
   showTableOfContents?: boolean;
 }
 
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
 interface ViewClasses {
-  /** Token scope. Dark needs `.site`; light inherits the admin theme from the document. */
   scope: string;
   backLink: string;
   meta: string;
-  /** Category pills are colour-coded on the public site and neutral in the light tool. */
   badge: string | null;
   title: string;
   lead: string;
@@ -134,13 +96,10 @@ export function ArticleView({
 }: ArticleViewProps) {
   const t = THEMES[theme];
   const doc = asDoc(article.body);
-  // Recomputed when absent so an unsaved draft still shows a reading time in preview.
   const minutes = article.readingMinutes ?? computeReadingMinutes(doc);
   const badgeClasses = t.badge ?? categoryBadgeClasses(article.category);
 
   return (
-    // Selection is disabled globally on the site; an article a reader cannot quote is a defect,
-    // so the whole reading surface opts back in here rather than block by block.
     <article data-allow-select className={t.scope || undefined}>
       {backLink && (
         <a
@@ -159,8 +118,6 @@ export function ArticleView({
         </a>
       )}
 
-      {/* Metadata row. Each item renders only when it has a value, so an unfinished draft does
-          not show empty labels or a stray separator. */}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         {article.category && (
           <span
@@ -223,8 +180,6 @@ export function ArticleView({
       )}
 
       {article.coverImageUrl && (
-        // The ratio is fixed because the content model carries no intrinsic dimensions: without
-        // one, the cover reserves no space and every article shifts its own body text on load.
         <img
           src={article.coverImageUrl}
           alt={article.title}

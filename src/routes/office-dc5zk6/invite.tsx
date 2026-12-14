@@ -4,13 +4,6 @@ import { Loader2 } from "lucide-react";
 import { administrators, CmsError } from "@/lib/cms/admin-client";
 import { PasswordInput } from "@/components/admin/primitives";
 
-/**
- * Accepting an invitation.
- *
- * Public on purpose: the person has no account yet, and the single-use token in the URL is the
- * credential. Setting a password here activates the account; they then sign in normally, so this
- * page never issues a session of its own.
- */
 function InvitePage() {
   const navigate = useNavigate();
   const token =

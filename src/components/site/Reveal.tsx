@@ -8,11 +8,6 @@ import {
   type Ref,
 } from "react";
 
-/**
- * Minimal prop surface we actually pass to the polymorphic tag. Casting `Tag` to this
- * instead of `any` keeps the render call type-checked while still allowing `as="section"`,
- * `as="li"`, etc.
- */
 type PolymorphicProps = {
   ref?: Ref<HTMLElement>;
   className?: string;
@@ -27,11 +22,8 @@ interface RevealProps {
   delay?: number;
   className?: string;
   as?: ElementType;
-  /** Animation direction. Default: "up" */
   direction?: Direction;
-  /** How many px the element travels. Default: 20 */
   distance?: number;
-  /** Duration in ms. Default: 700 */
   duration?: number;
 }
 
@@ -82,13 +74,6 @@ export function Reveal({
       return;
     }
 
-    // Reveal once, then stop observing.
-    //
-    // This used to mirror `isIntersecting` in both directions, so content hid again whenever it
-    // left the viewport. Hidden content is translated downward, which on an element sitting at the
-    // edge of the screen moves it *out* of the observed area, which hides it, which moves it back
-    // in, a feedback loop that made blocks visibly shake and blur at the bottom of a phone
-    // screen. A one-shot reveal cannot oscillate.
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -125,7 +110,6 @@ export function Reveal({
           : direction === "scale"
             ? "scale(0.92)"
             : getInitialTransform(direction, distance),
-        // Only hint the compositor while the transition can still run.
         willChange: visible ? undefined : "opacity, transform",
       }}
       className={className}

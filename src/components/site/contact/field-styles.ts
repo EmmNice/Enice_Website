@@ -1,4 +1,3 @@
-// Shared contact-form field treatments.
 export const LABEL_CLASS =
   "block text-[11px] font-semibold uppercase tracking-[0.18em] text-bone-soft";
 export const INPUT_CLASS =

@@ -72,6 +72,7 @@ export const Route = createFileRoute("/portfolio/pulsepay")({
   component: PulsePayPage,
 });
 
+<<<<<<< HEAD
 /**
  * The payment-card mock, retoned onto the surface ramp.
  *
@@ -96,6 +97,8 @@ export const Route = createFileRoute("/portfolio/pulsepay")({
  * neutral icon, so a typo degrades instead of leaving an empty tile. Same approach as
  * `CARD_ICONS` in src/routes/index.tsx.
  */
+=======
+>>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
 const CARD_ICONS: Record<string, LucideIcon> = {
   BarChart3,
   Boxes,
@@ -158,13 +161,6 @@ const FEATURES = [
   },
 ];
 
-/**
- * Only figures that can be checked.
- *
- * `< 5s, Card issuance time` was removed: it is a measured-sounding performance figure with no
- * published benchmark behind it, exactly the kind of claim the homepage stats strip was cleaned
- * up for. What the product does is still described in the capabilities below.
- */
 const STATS = [
   { value: "Naira & USD", label: "Card currencies" },
   { value: "2", label: "Currency rails (NGN + USD)" },
@@ -178,13 +174,10 @@ const COMPLIANCE_MECHANISMS = [
   "KYC Screening",
 ];
 
-/** Product lifecycle, from the shared registry, never a hand-written status string. */
 const STAGE_LABEL = { available: "Available", building: "In development" } as const;
 const STAGE = PRODUCTS.find((p) => p.to === "/portfolio/pulsepay")?.stage ?? "building";
 
 function PulsePayPage() {
-  // Page header, editable through the `portfolio.pulsepay` section.
-  //const header = useSectionFields("portfolio.pulsepay");
   const header = useSectionFields("portfolio.pulsepay");
   const rawHeading = fieldText(header, "heading", "Pulse[[Pay]]");
   const headingText = rawHeading === "PulsePay" ? "Pulse[[Pay]]" : rawHeading;
@@ -192,14 +185,12 @@ function PulsePayPage() {
   const featuresSection = useSectionFields("portfolio.pulsepay.features");
   const complianceSection = useSectionFields("portfolio.pulsepay.compliance");
 
-  // The facts strip. Rows without a value are skipped rather than rendered blank.
   const stats = fieldItems(factsSection, "items", STATS, (row) => {
     const value = typeof row.value === "string" ? row.value.trim() : "";
     const label = typeof row.label === "string" ? row.label.trim() : "";
     return value ? { value, label } : null;
   });
 
-  // The capability cards. `icon` is a lucide name resolved through the curated map above.
   const features = fieldItems(featuresSection, "items", FEATURES, (row) => {
     const title = typeof row.title === "string" ? row.title.trim() : "";
     if (!title) return null;
@@ -210,7 +201,6 @@ function PulsePayPage() {
     };
   });
 
-  // The compliance pills are a plain list of mechanism names, so only each row's title is read.
   const complianceMechanisms = fieldItems<string>(
     complianceSection,
     "items",
@@ -220,11 +210,13 @@ function PulsePayPage() {
 
   return (
     <SiteShell className="product-theme-pulsepay">
+<<<<<<< HEAD
       {/*  HERO  */}
       {/*  HERO  */}
+=======
+>>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section spacing="loose" grid glow="spread" aria-labelledby="pulsepay-heading">
         <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
-          {/* ── Copy ── */}
           <div className="min-w-0">
             <SectionIntro
               id="pulsepay-heading"
@@ -258,7 +250,6 @@ function PulsePayPage() {
             </div>
           </div>
 
-          {/* ── Product surface ── */}
           <div aria-hidden className="min-w-0 w-full max-w-full overflow-x-auto">
             <PulsePaySurface />
             <SurfaceNote />
@@ -266,9 +257,12 @@ function PulsePayPage() {
         </div>
       </Section>
 
+<<<<<<< HEAD
       {/* FACTS STRIP */}
       {/* A wrapping row rather than a fixed four-column grid: the grid was sized for four figures
           and there are three, which left a quarter of the band empty. */}
+=======
+>>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section spacing="tight" container="narrow" divider>
         <div className="flex flex-wrap justify-center gap-x-16 gap-y-8 sm:gap-x-24">
           {stats.map((s, i) => (
@@ -277,7 +271,10 @@ function PulsePayPage() {
         </div>
       </Section>
 
+<<<<<<< HEAD
       {/* PLATFORM CAPABILITIES */}
+=======
+>>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section divider glow="center" aria-labelledby="capabilities-heading">
         <SectionIntro
           id="capabilities-heading"
@@ -308,7 +305,10 @@ function PulsePayPage() {
         </div>
       </Section>
 
+<<<<<<< HEAD
       {/* COMPLIANCE */}
+=======
+>>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section container="narrow" tone="recessed" divider aria-labelledby="compliance-heading">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(15rem,0.8fr)] lg:items-center lg:gap-12">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
@@ -346,16 +346,11 @@ function PulsePayPage() {
         </div>
       </Section>
 
+<<<<<<< HEAD
       {/*  CTA */}
+=======
+>>>>>>> d559ca20ca3ad47bf0a4bae2abcc2d26ff4f1a14
       <Section container="prose" divider glow="center" aria-labelledby="cta-heading">
-        {/*Remove Ready to integrate
-         <SectionIntro
-          id="cta-heading"
-          align="center"
-          eyebrow="Get Started"
-          heading="Ready to integrate PulsePay?"
-          lead="Contact our enterprise team to discuss integration options, pricing, and access to the PulsePay platform."
-        /> */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Cta to="/waitlist" size="lg" icon="arrow">
             Join the waitlist

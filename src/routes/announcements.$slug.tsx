@@ -4,12 +4,6 @@ import { contentPageHead } from "@/lib/cms/content-seo";
 import { fetchArticle } from "@/lib/cms/public-client";
 import { SITE_URL } from "@/lib/site";
 
-/**
- * A single ENICE announcement.
- *
- * Differs from a news entry only in showing the call-to-action button an announcement may carry ,
- * the layout and metadata handling are shared.
- */
 export const Route = createFileRoute("/announcements/$slug")({
   loader: async ({ params }) => {
     const article = await fetchArticle("announcement", params.slug);

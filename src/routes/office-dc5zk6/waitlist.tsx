@@ -76,14 +76,6 @@ function consentState(e: WaitlistEntry): { label: string; tone: "success" | "neu
   return { label: "No consent", tone: "neutral" };
 }
 
-/**
- * The PulsePay waitlist.
- *
- * Everything here reads and writes the same `pulsepay_waitlist` table the public form posts to,
- * through the admin API, where each action is checked against the administrator's role. The
- * controls are hidden when a role lacks the permission, but that is a courtesy: the server is what
- * enforces it.
- */
 function WaitlistScreen() {
   const { can, config } = useAdmin();
   const toast = useToast();
@@ -134,11 +126,9 @@ function WaitlistScreen() {
       })
       .catch((caught) => setError(describeError(caught)))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, page]);
 
   useEffect(() => {
-    // Debounced only for typing; a dropdown change should feel immediate.
     const timer = setTimeout(load, filters.search ? 250 : 0);
     return () => clearTimeout(timer);
   }, [load, filters.search]);
@@ -212,11 +202,6 @@ function WaitlistScreen() {
     if (!ok) return;
     setSending(true);
     try {
-      /*
-       * One press, every recipient. The server sends a slice per call and reports what is left, so
-       * this loop is what turns a long list into repeated batches instead of one request that would
-       * time out halfway through.
-       */
       let sent = 0;
       let failed = 0;
       let expected = notifyCount;
@@ -268,8 +253,6 @@ function WaitlistScreen() {
         actions={
           <div className="flex gap-2">
             {canExport && (
-              // A plain link: the browser sends the session cookie and downloads the file, and
-              // the filters in force are the filters exported.
               <a href={waitlist.exportUrl(params())} download>
                 <Button icon={Download}>Export CSV</Button>
               </a>

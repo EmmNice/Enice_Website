@@ -21,8 +21,6 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      // Scrim is token-driven rather than a literal black, so it reads correctly in both themes:
-      // near-black on the public site, a frosted page tint in the light admin.
       "fixed inset-0 z-50 bg-background/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className,
     )}
@@ -32,9 +30,7 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
-  /** Extra classes merged onto the overlay behind this content, e.g. a blurred announcement backdrop instead of the default flat black. */
   overlayClassName?: string;
-  /** Omits the built-in top-right "X", set when the content renders its own close control. */
   hideDefaultClose?: boolean;
 };
 
@@ -53,8 +49,6 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      {/* No bespoke focus ring on the close control: `:focus-visible` is defined once globally in
-          `styles.css`, and the previous `focus:outline-none` suppressed it for keyboard users. */}
       {!hideDefaultClose && (
         <DialogPrimitive.Close className="absolute right-4 top-4 cursor-pointer rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none">
           <X className="h-4 w-4" />

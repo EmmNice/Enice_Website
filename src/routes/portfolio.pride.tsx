@@ -59,36 +59,6 @@ export const Route = createFileRoute("/portfolio/pride")({
 
 const WAITLIST_MAILTO = "mailto:corporate@enicehq.com?subject=Join%20the%20PrideTrade%20waitlist";
 
-// ─── The decorative markets panel ─────────────────────────────────────────────
-//
-// This is an illustration of the product's shape, not a data display, and it is `aria-hidden`
-// throughout. Two things were removed rather than retoned:
-//
-//   * A "Live Preview" pill with a green dot. PrideTrade does not exist yet, so nothing was live and
-//     nothing was previewing; a green dot beside the words is read as telemetry.
-//   * Hardcoded market figures, "$67,420.00", "+2.41%", a per-row price and percentage change.
-//     They were invented numbers for an unlaunched platform presented in the typography of real
-//     market data, and they would have been stale the day after they were written.
-//
-// What remains is the asset pairs the platform intends to list and an abstract shape for each,
-// drawn in the surface ramp. The footer caption still explains what the panel is.
-
-// ─── Fallback content ─────────────────────────────────────────────────────────
-//
-// The two blocks below are the *fallbacks* for the page's CMS sections, not its only source of
-// content. Each band reads `portfolio.pride.*` and overlays whatever an administrator has
-// published, so the copy here is what paints before the CMS answers and what survives an outage ,
-// `useSectionFields` treats a degraded bootstrap as "not loaded" on purpose. See
-// `src/lib/cms/use-section.ts`.
-
-/**
- * Icons an editor may name on a CMS-managed highlight card.
- *
- * A curated map rather than importing all of lucide, which would add a large amount of JavaScript
- * to the public bundle for the sake of a handful of names. Anything unrecognised falls back to a
- * neutral icon, so a typo degrades instead of leaving an empty tile. Same approach as
- * `CARD_ICONS` in src/routes/index.tsx.
- */
 const CARD_ICONS: Record<string, LucideIcon> = {
   BarChart3,
   Bitcoin,
@@ -105,23 +75,11 @@ function cardIcon(name: string): LucideIcon {
   return CARD_ICONS[name] ?? Boxes;
 }
 
-// ─── Launch framing ───────────────────────────────────────────────────────────
-
-/**
- * The accent treatment is not stored per row.
- *
- * A `statistics` section carries a value and a label and nothing else, which is correct: which
- * figure is accented is a styling decision rather than content an editor should have to make. The
- * first row is the status row, and that is the one the accent belongs to, so the emphasis is
- * derived from position at render time.
- */
 const LAUNCH_FACTS = [
   { label: "Multi-Currency", value: "USD, EUR, GBP & NGN accounts" },
   { label: "Digital Assets", value: "Instant crypto & stablecoin trading" },
   { label: "Global Utility", value: "Gift cards & international travel eSIMs" },
 ];
-
-// ─── Feature highlights ───────────────────────────────────────────────────────
 
 const HIGHLIGHTS = [
   {
@@ -146,23 +104,17 @@ const HIGHLIGHTS = [
   },
 ];
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 function PridePage() {
-  // Page header, editable through the `portfolio.pride` section.
   const header = useSectionFields("portfolio.pride");
   const factsSection = useSectionFields("portfolio.pride.facts");
   const highlightsSection = useSectionFields("portfolio.pride.highlights");
 
-  // Launch facts. Rows without a value are skipped rather than rendered blank; the first row takes
-  // the accent, see `LAUNCH_FACTS`.
   const launchFacts = fieldItems(factsSection, "items", LAUNCH_FACTS, (row) => {
     const value = typeof row.value === "string" ? row.value.trim() : "";
     const label = typeof row.label === "string" ? row.label.trim() : "";
     return value ? { value, label } : null;
   });
 
-  // The capability cards. `icon` is a lucide name resolved through the curated map above.
   const highlights = fieldItems(highlightsSection, "items", HIGHLIGHTS, (row) => {
     const title = typeof row.title === "string" ? row.title.trim() : "";
     if (!title) return null;
@@ -175,14 +127,11 @@ function PridePage() {
 
   return (
     <SiteShell className="product-theme-pride">
-      {/* ═══ HERO ═════════════════════════════════════════════════════════════ */}
       <Section spacing="loose" glow="spread" grid aria-labelledby="pride-heading">
         <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
-          {/* ── Copy ── */}
           <div data-allow-select>
             <Tag tone="accent">Coming Q3 2027</Tag>
 
-            {/* PrideTrade keeps the same display treatment as the rest of the product family. */}
             <h1 id="pride-heading" className="type-display mt-8 text-foreground">
               <StyledText
                 text={fieldText(header, "heading", "PrideTrade")}
@@ -229,11 +178,6 @@ function PridePage() {
             </div>
           </div>
 
-          {/* ── Product surface ──
-              The exchange as it actually works: a naira wallet funded by bank transfer, the pairs
-              it quotes, and the two controls that matter (allowlisted withdrawal addresses, a
-              payment PIN kept separate). Replaced a candlestick chart and sparklines drawn from
-              invented data, which is the fastest way to make a real product look fake. */}
           <div aria-hidden>
             <PrideSurface />
             <SurfaceNote />
@@ -241,7 +185,6 @@ function PridePage() {
         </div>
       </Section>
 
-      {/* ═══ WHAT TO EXPECT ═══════════════════════════════════════════════════ */}
       <Section tone="recessed" divider aria-labelledby="pride-capabilities-heading">
         <Reveal>
           <SectionIntro
@@ -277,7 +220,6 @@ function PridePage() {
         </HairlineGrid>
       </Section>
 
-      {/* ═══ WAITLIST ═════════════════════════════════════════════════════════ */}
       <Section container="narrow" divider glow="center" aria-labelledby="pride-waitlist-heading">
         <Reveal>
           <SectionIntro

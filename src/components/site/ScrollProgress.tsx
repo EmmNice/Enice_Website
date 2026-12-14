@@ -1,13 +1,5 @@
 import { useEffect, useState } from "react";
 
-/**
- * The reading-progress hairline at the very top of the viewport.
- *
- * Scroll work is rAF-throttled: the previous version wrote state on every scroll event, which on
- * a long page meant a React render per event and a layout read (`scrollHeight`) inside it. The
- * bar is also the brand blue rather than the old navy, and is scaled rather than re-widthed so the browser
- * can keep it on the compositor.
- */
 export function ScrollProgress() {
   const [progress, setProgress] = useState(0);
 

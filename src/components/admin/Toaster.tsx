@@ -1,20 +1,3 @@
-/**
- * Toast notifications.
- *
- * Every write in the Website Manager confirms itself here, because a save that produces no visible
- * change is indistinguishable from a save that failed silently.
- *
- * ## Two decisions worth noting
- *
- * - **Errors do not auto-dismiss.** A success message can disappear; a failure the user has not
- *   read yet must not. Anything with `tone: "error"` stays until dismissed.
- * - **An `action` is supported**, which is what makes destructive operations comfortable: "Post
- *   deleted, Undo" is a better interaction than a confirmation dialog on every delete.
- *
- * The container is `aria-live="polite"`, so a screen reader announces each toast without
- * interrupting whatever the user is doing.
- */
-
 import {
   createContext,
   useCallback,
@@ -36,7 +19,6 @@ export interface Toast {
   title: string;
   description?: string;
   action?: { label: string; onClick: () => void };
-  /** Milliseconds before auto-dismiss. Errors default to never. */
   durationMs?: number;
 }
 
@@ -51,13 +33,6 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-/**
- * Access the toast API.
- *
- * Returns a no-op implementation outside a provider rather than throwing. A component that
- * reports a background failure should not itself crash because it was rendered somewhere without
- * a provider, losing the message is the lesser fault.
- */
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
   if (context) return context;
@@ -77,7 +52,6 @@ const DEFAULT_DURATION: Record<ToastTone, number> = {
   success: 4_000,
   info: 5_000,
   warning: 7_000,
-  // Zero means "stay". An error the user has not acknowledged must not vanish.
   error: 0,
 };
 
@@ -96,8 +70,6 @@ const MAX_VISIBLE = 4;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  // Timers are tracked so a manual dismiss can cancel the pending auto-dismiss, and so every
-  // outstanding timer is cleared on unmount.
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const dismiss = useCallback((id: string) => {
@@ -115,8 +87,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const toast: Toast = { ...input, id };
 
       setToasts((current) => {
-        // Oldest are dropped rather than newest rejected: the most recent message is the one that
-        // relates to what the user just did.
         const next = [...current, toast];
         return next.length > MAX_VISIBLE ? next.slice(next.length - MAX_VISIBLE) : next;
       });

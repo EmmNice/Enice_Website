@@ -1,15 +1,3 @@
-/**
- * The list screen shared by all four content kinds.
- *
- * Blog, announcements, updates and news differ in labels and columns, not in behaviour, they all
- * list, filter, search, and offer the same row actions. So one component is parameterised by
- * `kind` rather than four near-identical screens kept in sync by hand.
- *
- * Row actions (publish, duplicate, archive, delete) act in place and confirm via a toast, so
- * managing a backlog does not mean opening each item. Destructive actions route through
- * `useConfirm`.
- */
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -88,7 +76,6 @@ export function ContentList({ kind }: { kind: ContentKind }) {
       .finally(() => setLoading(false));
   }, [kind, statusFilter, search]);
 
-  // Debounce the search; run filters immediately.
   useEffect(() => {
     const timer = setTimeout(load, search ? 250 : 0);
     return () => clearTimeout(timer);
@@ -328,13 +315,6 @@ export function ContentList({ kind }: { kind: ContentKind }) {
   );
 }
 
-/**
- * Per-row action menu.
- *
- * A dropdown rather than a row of buttons: five actions inline would dominate the table, and most
- * of the time an author wants only "edit". The menu is permission-filtered, so an Editor never sees
- * Delete.
- */
 function RowActions({
   item,
   canWrite,

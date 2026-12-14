@@ -1,24 +1,9 @@
-// Reusable documentation navigation, code and reference primitives.
-
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Copy, Check } from "lucide-react";
 import { Section } from "@/components/site/primitives";
 
-/**
- * The published API base.
- *
- * It was written out by hand in three places, the header chip and two examples, which is how a
- * reference ends up documenting a host it no longer answers on. One constant, interpolated
- * everywhere, so the prose and the examples cannot disagree.
- *
- * The previous value, `api.enice.group`, was a domain that was never registered: it did not
- * resolve, so every example on this page pointed at nothing. The base now sits under the domain
- * the site actually runs on, and access is issued per account rather than assumed public.
- */
 export const API_BASE_URL = "https://api.enicehq.com/v1";
-
-// ─── Sidebar nav ──────────────────────────────────────────────────────────────
 
 export const NAV = [
   { id: "introduction", label: "Introduction" },
@@ -30,14 +15,6 @@ export const NAV = [
   { id: "webhooks", label: "Webhooks" },
 ];
 
-// ─── Method badge ─────────────────────────────────────────────────────────────
-
-/**
- * HTTP verbs are the one place on the site where distinct hues carry meaning rather than
- * decoration: a developer scanning a reference reads the colour before the word. The set is still
- * drawn from the system's three accents, positive for a safe read, the brand accent for a write, destructive
- * for a delete, at pill scale, so the page never accumulates a field of colour.
- */
 const METHOD_COLORS: Record<string, string> = {
   GET: "border-positive/25 bg-positive/[0.08] text-positive",
   POST: "border-electric/25 bg-electric/[0.08] text-electric",
@@ -56,24 +33,6 @@ export function MethodBadge({ method }: { method: string }) {
   );
 }
 
-// ─── Code block ───────────────────────────────────────────────────────────────
-
-/**
- * A highlighted example.
- *
- * The examples used to carry their own theme, a `#0d1117` GitHub-dark panel with sky, amber and
- * violet tokens, which was the brightest thing on any page and belonged to no palette the site
- * uses. The highlighting now runs on five roles only, all from the system:
- *
- * - `text-bone-faint`  comments
- * - `text-electric`        object keys, and a pending state
- * - `text-bone-strong` string literals
- * - `text-bone-soft`   numbers, booleans, null, and the block's base text
- * - `text-positive`    a verb or value that reports success
- *
- * Five roles is the ceiling on purpose. A reference is read, not admired, and a token per data
- * type turns a code sample into a legend the reader has to learn first.
- */
 export function CodeBlock({ title, code }: { title?: string; code: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -117,16 +76,6 @@ export function CodeBlock({ title, code }: { title?: string; code: string }) {
   );
 }
 
-// ─── Section wrapper ─────────────────────────────────────────────────────────
-
-/**
- * One block of the reference.
- *
- * Renders its own heading so the band and the `aria-labelledby` that names it cannot come apart,
- * and takes its rhythm from the system's `tight` spacing rather than a hand-picked `py-16`. The
- * heading sits at the `h3` type role while remaining an `h2` in the outline: it is a subsection of
- * the page's one `h1`, and at display scale eight of them in a column would read as eight pages.
- */
 export function DocSection({
   id,
   title,
@@ -152,8 +101,6 @@ export function DocSection({
   );
 }
 
-// ─── Split row ────────────────────────────────────────────────────────────────
-
 export function SplitRow({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-2 lg:gap-12">
@@ -163,15 +110,6 @@ export function SplitRow({ left, right }: { left: ReactNode; right: ReactNode })
   );
 }
 
-// ─── Param table ──────────────────────────────────────────────────────────────
-
-/**
- * A parameter row.
- *
- * Name and description are a `dt`/`dd` pair inside the enclosing `dl`. They were two anonymous
- * `div`s, so a screen reader read a reference of forty parameters as a flat run of text with
- * nothing tying a name to what it does.
- */
 export function ParamRow({
   name,
   type,
@@ -201,6 +139,5 @@ export function ParamRow({
   );
 }
 
-/** The inline `<code>` treatment used inside reference prose. */
 export const INLINE_CODE =
   "rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-bone-strong";

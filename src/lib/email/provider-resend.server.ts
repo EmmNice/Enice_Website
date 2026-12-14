@@ -1,23 +1,3 @@
-/**
- * The Resend provider, kept behind the port so the site can switch back.
- *
- * SERVER ONLY. Reads `RESEND_API_KEY`.
- *
- * ENICE has moved to Faga, so this is no longer the default. It is retained rather
- * than deleted for two reasons: a provider you cannot switch back to is not really switchable,
- * and the existing Resend audience data is still reachable through it while anything is migrated.
- * `EMAIL_PROVIDER=resend` restores the previous behaviour exactly.
- *
- * ## The two Resend constraints this adapter absorbs
- *
- * - A custom property key must EXIST before a value can be set on a contact; values for unknown
- *   keys are silently dropped. `ensureProperties` provisions them so a forgotten setup step
- *   cannot quietly discard a visitor's submission. (PulseAssist has no equivalent hazard ,
- *   attributes are free-form there, which is why this lives in the adapter, not the port.)
- * - `contacts.list()` omits custom properties; they come back only from `contacts.get()`. So
- *   listing an audience costs 1 + N requests, and the concurrency is bounded to stay under the
- *   roughly 2 requests/second limit.
- */
 import { Resend } from "resend";
 import {
   type AudienceContact,
@@ -38,7 +18,6 @@ import {
   withRetry,
 } from "./types";
 
-/** Resend's default limit is around 2 requests/second. */
 const THROTTLE_MS = 260;
 
 type ResendResult<T> = {
@@ -58,12 +37,9 @@ function isTransient(error: ResendResult<unknown>["error"]): boolean {
   return status === 429 || status >= 500 || /rate.?limit|too many/i.test(error.message);
 }
 
-/** Adapts the port's retry helper to Resend's `{ data, error }` shape. */
 function retry<T>(label: string, call: () => Promise<ResendResult<T>>) {
   return withRetry(label, call, (r) => isTransient(r.error));
 }
-
-// ── Property provisioning (Resend-specific) ───────────────────────────────────
 
 const propertyCache = new Map<string, Promise<void>>();
 
@@ -95,13 +71,11 @@ async function ensureProperties(resend: Resend, keys: readonly string[]): Promis
             ResendResult<unknown>
           >,
       );
-      // A concurrent cold start may have created it first; that is not an error.
       if (created.error && !/exist/i.test(created.error.message)) {
         throw new Error(`Could not create contact property "${key}": ${created.error.message}`);
       }
     }
   })().catch((err) => {
-    // Never cache a failure, the next request must retry provisioning.
     propertyCache.delete(cacheKey);
     throw err;
   });
@@ -109,8 +83,6 @@ async function ensureProperties(resend: Resend, keys: readonly string[]): Promis
   propertyCache.set(cacheKey, task);
   return task;
 }
-
-// ── Audience (segment) resolution ─────────────────────────────────────────────
 
 const segmentCache = new Map<string, string>();
 
@@ -148,8 +120,6 @@ async function resolveSegmentId(resend: Resend, audience: AudienceRef): Promise<
   return created.data.id;
 }
 
-// ── Contact helpers ──────────────────────────────────────────────────────────
-
 type RawProperties = Record<string, { type: "string" | "number"; value: string | number }>;
 
 function readProperties(raw: RawProperties | undefined): Record<string, string> {
@@ -170,7 +140,6 @@ type ResendContact = {
   properties?: RawProperties;
 };
 
-/** `contacts.get` errors when the address is unknown; treat that as "not found". */
 async function getContact(resend: Resend, email: string): Promise<ResendContact | null> {
   try {
     const res = await retry(
@@ -194,8 +163,6 @@ function toAudienceContact(c: ResendContact): AudienceContact {
   };
 }
 
-// ── The provider ─────────────────────────────────────────────────────────────
-
 export const resendProvider: EmailProvider = {
   name: "resend",
 
@@ -216,8 +183,6 @@ export const resendProvider: EmailProvider = {
 
     const res = await resend.batch.send(payload);
     if (res.error) {
-      // A batch-level refusal tells us nothing about individuals, so every message is reported as
-      // unsent and the caller can retry them one at a time.
       const message = res.error.message ?? "Resend refused the batch.";
       return messages.map(() => ({ id: null, provider: "resend" as const, error: message }));
     }
@@ -232,7 +197,6 @@ export const resendProvider: EmailProvider = {
 
   async send(message: OutboundEmail): Promise<SendResult> {
     const resend = client();
-    // Resend takes a fully-formed address, which is what `formatAddress` is for.
     const res = await retry(
       "emails.send",
       () =>
@@ -243,8 +207,6 @@ export const resendProvider: EmailProvider = {
           subject: message.subject,
           html: message.html,
           ...(message.text ? { text: message.text } : {}),
-          // The RFC 3834 auto-reply markers travel here on this path. Kept in step with the
-          // PulseAssist adapter so switching provider does not quietly un-mark automated mail.
           ...(message.headers && Object.keys(message.headers).length > 0
             ? { headers: message.headers }
             : {}),
@@ -277,7 +239,6 @@ export const resendProvider: EmailProvider = {
         () =>
           resend.contacts.update({
             email,
-            // Only fill in a name if Resend does not already hold one.
             firstName: existing.first_name ?? firstName,
             lastName: existing.last_name ?? lastName,
             properties: input.attributes,
@@ -289,7 +250,6 @@ export const resendProvider: EmailProvider = {
         "contacts.segments.add",
         () => resend.contacts.segments.add({ email, segmentId }) as Promise<ResendResult<unknown>>,
       );
-      // Already-a-member is a success for our purposes.
       if (added.error && !/exist|already/i.test(added.error.message)) {
         throw new Error(`Could not add contact to the segment: ${added.error.message}`);
       }
@@ -302,7 +262,6 @@ export const resendProvider: EmailProvider = {
         resend.contacts.create({
           email,
           firstName,
-          // `create` accepts `string | undefined` while `update` accepts `string | null`.
           lastName: lastName ?? undefined,
           properties: input.attributes,
           segments: [{ id: segmentId }],
@@ -346,10 +305,6 @@ export const resendProvider: EmailProvider = {
     const rows = list.data?.data ?? [];
     const contacts: AudienceContact[] = [];
 
-    /*
-     * 1 + N, because the list response omits custom properties. Concurrency is kept low so a
-     * page of reads cannot trip the per-second limit. The PulseAssist adapter needs none of this.
-     */
     const CONCURRENCY = 3;
     for (let i = 0; i < rows.length; i += CONCURRENCY) {
       const batch = rows.slice(i, i + CONCURRENCY);
@@ -366,7 +321,6 @@ export const resendProvider: EmailProvider = {
   },
 };
 
-/** Test seam: clears the per-instance provisioning caches. */
 export function __resetResendCaches(): void {
   propertyCache.clear();
   segmentCache.clear();
